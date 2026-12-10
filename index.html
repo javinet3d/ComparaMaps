@@ -1,1941 +1,2386 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#0A0F1D">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Comparamapas">
-    <title>Comparamapas - Comparador y Medidor de Mapas</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A0F1D'/%3E%3Cpath d='M8 10l6-3v15l-6 3V10zm8 3l6-3v15l-6 3V13z' fill='%2300E5FF'/%3E%3C/svg%3E">
-    <link id="pwaManifestLink" rel="manifest" href="">
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Google Fonts: Inter & JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    
-    <!-- Leaflet CSS & JS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Setlist Manager - April Crew / Local 13 / Underground Escape</title>
+  <meta name="description" content="Gestor de repertorios en directo para April Crew, Local 13 y Underground Escape">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SetlistManager">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <style>
+    :root {
+      --font-scale: 1;
+      --slate-950: #020617;
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-400: #94a3b8;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --emerald-950: #022c22;
+      --emerald-800: #065f46;
+      --emerald-600: #059669;
+      --emerald-500: #10b981;
+      --emerald-400: #34d399;
+      --emerald-300: #6ee7b7;
+      --amber-400: #fbbf24;
+      --amber-300: #fcd34d;
+      --orange-400: #fb923c;
+      --cyan-400: #22d3ee;
+      --sky-300: #7dd3fc;
+      --rose-400: #fb7185;
+      --purple-400: #c084fc;
+    }
 
-    <!-- Leaflet Rotate Plugin -->
-    <script src="https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate-src.js"></script>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100vw;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: var(--slate-950);
+      color: var(--slate-100);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
 
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    }
-                }
-            }
-        }
-    </script>
+    body {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
 
-    <style>
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            height: 100dvh;
-            overflow: hidden;
-            background-color: #0f172a;
-            overscroll-behavior: none;
-        }
+    /* MARCA DE AGUA DE FONDO */
+    .watermark-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 0;
+      overflow: hidden;
+    }
 
-        .leaflet-container {
-            background-color: #0f172a;
-            font-family: 'Inter', sans-serif;
-            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-            transform-origin: center center;
-        }
+    #bgWatermark {
+      width: 85vw;
+      max-width: 520px;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      opacity: 0.08;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-size: contain;
+      transition: background-image 0.35s ease;
+    }
 
-        .leaflet-control-zoom {
-            border: 1px solid rgba(255, 255, 255, 0.15) !important;
-            border-radius: 0.75rem !important;
-            overflow: hidden;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4) !important;
-        }
+    /* CABECERA STICKY */
+    header.app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      width: 100%;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--slate-800);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
 
-        .leaflet-control-zoom a {
-            background-color: rgba(15, 23, 42, 0.88) !important;
-            backdrop-filter: blur(8px);
-            color: #f8fafc !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
-            width: 34px !important;
-            height: 34px !important;
-            line-height: 34px !important;
-            font-size: 15px !important;
-            transition: all 0.15s ease;
-        }
+    .container {
+      max-width: 880px;
+      width: 100%;
+      margin: 0 auto;
+      padding-left: 10px;
+      padding-right: 10px;
+    }
 
-        .leaflet-control-zoom a:hover {
-            background-color: rgba(59, 130, 246, 0.9) !important;
-            color: #ffffff !important;
-        }
+    .header-row-1 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 8px;
+      padding-bottom: 6px;
+    }
 
-        /* Ajustar atribución de Leaflet para que no solape la barra de estado inferior */
-        .leaflet-bottom.leaflet-right {
-            margin-bottom: 24px !important;
-            z-index: 480 !important;
-        }
+    .brand-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: none;
+      padding: 2px;
+      cursor: pointer;
+      color: var(--slate-100);
+      shrink: 0;
+      flex-shrink: 0;
+    }
 
-        .leaflet-control-attribution {
-            background: rgba(15, 23, 42, 0.7) !important;
-            color: #94a3b8 !important;
-            font-size: 9px !important;
-            padding: 0 4px !important;
-        }
-        .leaflet-control-attribution a {
-            color: #38bdf8 !important;
-        }
+    .brand-btn img {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
 
-        .segment-tooltip {
-            background: rgba(15, 23, 42, 0.92) !important;
-            backdrop-filter: blur(4px);
-            border: 1px solid rgba(244, 63, 94, 0.6) !important;
-            color: #f8fafc !important;
-            font-family: 'JetBrains Mono', monospace !important;
-            font-size: 11px !important;
-            font-weight: 600 !important;
-            padding: 2px 6px !important;
-            border-radius: 6px !important;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3) !important;
-            white-space: nowrap;
-        }
+    .brand-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
 
-        .segment-tooltip::before {
-            display: none !important;
-        }
+    @media (max-width: 480px) {
+      .brand-title { display: none; }
+    }
 
-        .measuring-cursor .leaflet-container {
-            cursor: crosshair !important;
-        }
+    .v-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--slate-800);
+      flex-shrink: 0;
+    }
 
-        @keyframes pulse-ring {
-            0% { transform: scale(0.8); opacity: 0.8; }
-            100% { transform: scale(2.2); opacity: 0; }
-        }
-        .measure-dot-pulse::after {
-            content: '';
-            position: absolute;
-            inset: -4px;
-            border-radius: 50%;
-            border: 2px solid #f43f5e;
-            animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
-        }
+    .band-selector-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+    }
 
-        .leaflet-control-rotate {
-            display: none !important;
-        }
+    #bandAvatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background-color: var(--slate-800);
+      border: 1px solid var(--slate-700);
+      background-position: center;
+      background-size: contain;
+      background-repeat: no-repeat;
+      flex-shrink: 0;
+    }
 
-        input[type=range].bearing-slider {
-            -webkit-appearance: none;
-            appearance: none;
-            background: transparent;
-            cursor: pointer;
-        }
-        input[type=range].bearing-slider::-webkit-slider-runnable-track {
-            height: 5px;
-            border-radius: 999px;
-            background: rgba(51, 65, 85, 0.9);
-        }
-        input[type=range].bearing-slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: #00E5FF;
-            border: 2px solid #ffffff;
-            margin-top: -4.5px;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.5);
-        }
+    select.band-select {
+      width: 100%;
+      min-width: 0;
+      background: var(--slate-800);
+      color: var(--emerald-400);
+      font-weight: 700;
+      font-size: calc(14px * var(--font-scale));
+      border: 1px solid var(--slate-700);
+      border-radius: 8px;
+      padding: 5px 8px;
+      outline: none;
+      cursor: pointer;
+    }
 
-        .map-ui-hidden .leaflet-control-zoom,
-        .map-ui-hidden .leaflet-control-scale {
-            display: none !important;
-        }
+    select.band-select:focus {
+      border-color: var(--emerald-500);
+    }
 
-        input[type=range].opacity-slider {
-            -webkit-appearance: none;
-            appearance: none;
-            background: transparent;
-            cursor: pointer;
-        }
-        input[type=range].opacity-slider::-webkit-slider-runnable-track {
-            height: 6px;
-            border-radius: 999px;
-            background: linear-gradient(90deg, rgba(59,130,246,0.6) 0%, rgba(16,185,129,0.9) 100%);
-        }
-        input[type=range].opacity-slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 15px;
-            height: 15px;
-            border-radius: 50%;
-            background: #ffffff;
-            border: 2px solid #00E5FF;
-            margin-top: -4.5px;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.6);
-        }
+    .header-right-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      position: relative;
+    }
 
-        #overlayMiniWindow .leaflet-control-container {
-            display: none !important;
-        }
-    </style>
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 12px;
+      padding: 5px 9px;
+      border: 1px solid var(--slate-700);
+      background: var(--slate-800);
+      color: var(--slate-200);
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .btn-emerald {
+      background: var(--emerald-600);
+      border-color: var(--emerald-500);
+      color: #ffffff;
+    }
+
+    .btn-emerald:hover {
+      background: var(--emerald-500);
+    }
+
+    .btn-amber {
+      background: var(--amber-400);
+      border-color: var(--amber-300);
+      color: var(--slate-950);
+      font-weight: 700;
+    }
+
+    .btn-icon {
+      padding: 6px;
+    }
+
+    /* MENÚ DESPLEGABLE */
+    .dropdown-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      width: 270px;
+      max-width: 92vw;
+      max-height: 82vh;
+      overflow-y: auto;
+      background: var(--slate-900);
+      border: 1px solid var(--slate-700);
+      border-radius: 12px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.75);
+      padding: 6px 0;
+      z-index: 60;
+    }
+
+    .menu-section-title {
+      padding: 6px 12px 4px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--slate-400);
+    }
+
+    .font-scale-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px 8px;
+    }
+
+    .font-scale-controls .btn {
+      flex: 1;
+      padding: 5px 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .menu-divider {
+      height: 1px;
+      background: var(--slate-800);
+      margin: 4px 0;
+    }
+
+    .menu-item {
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--slate-200);
+      padding: 8px 12px;
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .menu-item:hover {
+      background: var(--slate-800);
+    }
+
+    /* FILA 2 CABECERA */
+    .header-row-2 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-bottom: 7px;
+    }
+
+    .sync-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--emerald-400);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sync-badge.pending {
+      border-color: rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.12);
+      color: var(--amber-300);
+    }
+
+    .sync-badge.offline {
+      border-color: var(--slate-700);
+      background: var(--slate-800);
+      color: var(--slate-300);
+    }
+
+    .sync-badge.syncing {
+      border-color: rgba(125, 211, 252, 0.45);
+      background: rgba(125, 211, 252, 0.12);
+      color: var(--sky-300);
+    }
+
+    .quick-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* FILA 3 SELECTOR REPERTORIO */
+    .setlist-bar {
+      background: rgba(2, 6, 23, 0.72);
+      border-top: 1px solid var(--slate-800);
+      padding: 6px 0;
+    }
+
+    .setlist-bar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .setlist-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--slate-500);
+      flex-shrink: 0;
+    }
+
+    select.setlist-select {
+      flex: 1;
+      min-width: 0;
+      max-width: 340px;
+      background: var(--slate-900);
+      color: var(--slate-200);
+      border: 1px solid var(--slate-800);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: calc(12px * var(--font-scale));
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--slate-400);
+      font-size: 11.5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      padding: 3px 6px;
+      border-radius: 5px;
+    }
+
+    .link-btn:hover {
+      color: var(--emerald-400);
+      background: rgba(30, 41, 59, 0.5);
+    }
+
+    /* PANEL MÉTRICAS EN VIVO */
+    .metrics-section {
+      position: relative;
+      z-index: 10;
+      padding-top: 10px;
+      padding-bottom: 4px;
+    }
+
+    .metrics-card {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid var(--slate-800);
+      border-radius: 12px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 560px) {
+      .metrics-card {
+        grid-template-columns: 1fr 1fr;
+      }
+      .metrics-bulk-actions {
+        grid-column: span 2;
+        flex-direction: row !important;
+      }
+    }
+
+    .metric-box {
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid var(--slate-800);
+      border-radius: 8px;
+      padding: 7px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .metric-box.stage {
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .metric-title {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--slate-400);
+    }
+
+    .metric-box.stage .metric-title {
+      color: var(--emerald-400);
+    }
+
+    .metric-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: calc(21px * min(var(--font-scale), 1.3));
+      font-weight: 900;
+      color: var(--slate-200);
+      line-height: 1.2;
+      margin: 2px 0;
+    }
+
+    .metric-box.stage .metric-value {
+      color: var(--emerald-300);
+    }
+
+    .metric-sub {
+      font-size: 10.5px;
+      color: var(--slate-400);
+    }
+
+    .metrics-bulk-actions {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .metrics-bulk-actions .btn {
+      width: 100%;
+      font-size: 11px;
+      padding: 5px 10px;
+    }
+
+    /* LISTA DE CANCIONES */
+    main.tracks-main {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      padding-top: 6px;
+      padding-bottom: 36px;
+    }
+
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .track-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 9px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--slate-800);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .track-item:hover {
+      background: rgba(30, 41, 59, 0.85);
+    }
+
+    .track-item.unchecked {
+      opacity: 0.68;
+    }
+
+    .drag-ghost {
+      opacity: 0.4;
+      background: var(--slate-700) !important;
+      border-color: var(--emerald-500) !important;
+    }
+
+    .drag-target-indicator {
+      border-top: 2px solid var(--emerald-400) !important;
+    }
+
+    .track-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .drag-handle {
+      background: none;
+      border: none;
+      color: var(--slate-500);
+      padding: 2px;
+      cursor: grab;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+    }
+
+    .drag-handle:hover {
+      color: var(--slate-300);
+    }
+
+    .track-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: calc(11px * var(--font-scale));
+      font-weight: 700;
+      color: var(--slate-500);
+      min-width: 18px;
+      text-align: right;
+    }
+
+    .track-checkbox {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--emerald-500);
+      cursor: pointer;
+    }
+
+    .track-body {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .track-title {
+      font-size: calc(14px * var(--font-scale));
+      font-weight: 700;
+      color: var(--slate-100);
+      line-height: 1.28;
+      word-break: break-word;
+    }
+
+    .track-item.unchecked .track-title {
+      color: var(--slate-400);
+    }
+
+    .track-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 3px;
+    }
+
+    .duration-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: calc(11px * var(--font-scale));
+      font-weight: 700;
+      color: var(--emerald-400);
+      background: rgba(2, 44, 34, 0.85);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .track-artist {
+      font-size: calc(12px * var(--font-scale));
+      color: var(--slate-400);
+    }
+
+    /* BLOQUE DE COMENTARIOS POR CANCIÓN */
+    .track-comments-box {
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(2, 6, 23, 0.78);
+      border: 1px solid var(--slate-700);
+    }
+
+    .track-comments-label {
+      font-size: calc(9.5px * var(--font-scale));
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--amber-300);
+      margin-bottom: 2px;
+    }
+
+    .track-comments-text {
+      font-size: calc(12px * var(--font-scale));
+      line-height: 1.38;
+      color: var(--slate-300);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .track-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .icon-action-btn {
+      background: none;
+      border: none;
+      color: var(--slate-400);
+      padding: 5px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+    }
+
+    .icon-action-btn:hover {
+      background: var(--slate-800);
+      color: var(--emerald-400);
+    }
+
+    .icon-action-btn.delete:hover {
+      color: var(--rose-400);
+    }
+
+    .empty-notice {
+      text-align: center;
+      padding: 44px 16px;
+      color: var(--slate-500);
+      font-size: calc(13px * var(--font-scale));
+    }
+
+    /* MODALES */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-card {
+      background: var(--slate-900);
+      border: 1px solid var(--slate-700);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.8);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--slate-800);
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--slate-100);
+      margin: 0;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--slate-400);
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--slate-300);
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--slate-400);
+      margin-bottom: 4px;
+    }
+
+    .form-input, .form-textarea {
+      width: 100%;
+      background: var(--slate-950);
+      border: 1px solid var(--slate-700);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: #ffffff;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .form-textarea {
+      min-height: 92px;
+      resize: vertical;
+      line-height: 1.4;
+    }
+
+    .form-input:focus, .form-textarea:focus {
+      border-color: var(--emerald-500);
+    }
+
+    .modal-footer {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--slate-800);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .setlist-row-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--slate-800);
+      background: rgba(2, 6, 23, 0.65);
+    }
+
+    .setlist-row-item.active {
+      border-color: var(--emerald-500);
+      background: rgba(2, 44, 34, 0.35);
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      background: var(--slate-900);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: var(--emerald-300);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 9px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* IMPRESIÓN / PDF */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #111111 !important;
+      }
+      .no-print, .watermark-layer, .toast-banner, .modal-backdrop {
+        display: none !important;
+      }
+      .metrics-card {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #111111 !important;
+      }
+      .metric-box {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .metric-title, .metric-value, .metric-sub {
+        color: #111111 !important;
+      }
+      .track-item {
+        break-inside: avoid;
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        margin-bottom: 6px !important;
+      }
+      .track-title, .track-artist, .track-num {
+        color: #111111 !important;
+      }
+      .duration-pill {
+        background: #f1f5f9 !important;
+        color: #111111 !important;
+        border: 1px solid #94a3b8 !important;
+      }
+      .track-comments-box {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .track-comments-label, .track-comments-text {
+        color: #1e293b !important;
+      }
+    }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 w-full h-[100dvh] flex flex-col font-sans select-none overflow-hidden">
+<body>
 
-    <!-- BARRA SUPERIOR COMPACTA EN UNA SOLA LÍNEA: TÍTULO A LA IZQUIERDA Y SOLO ICONOS CON TOOLTIP A LA DERECHA -->
-    <header class="h-12 px-2.5 sm:px-4 bg-slate-900/95 backdrop-blur-xl border-b border-slate-800 flex items-center justify-between gap-2 shrink-0 z-[1000] shadow-lg">
-        <!-- Logo Oficial Comparamapas -->
-        <div class="flex items-center gap-2 min-w-0">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg shadow-md shadow-cyan-500/10 border border-slate-700/80 shrink-0">
-                <rect width="32" height="32" rx="8" fill="#0A0F1D"/>
-                <path d="M8 10l6-3v15l-6 3V10zm8 3l6-3v15l-6 3V13z" fill="#00E5FF"/>
-            </svg>
-            <h1 class="font-bold text-sm sm:text-base tracking-tight text-slate-100 truncate">Compara<span class="text-[#00E5FF]">mapas</span></h1>
+  <!-- MARCA DE AGUA DE FONDO -->
+  <div class="watermark-layer no-print">
+    <div id="bgWatermark"></div>
+  </div>
+
+  <!-- CABECERA PRINCIPAL -->
+  <header class="app-header no-print">
+    <div class="container">
+      <!-- FILA 1: IDENTIDAD APP + SELECTOR DE GRUPO + MENÚ -->
+      <div class="header-row-1">
+        <button class="brand-btn" onclick="openHelpModal()" title="Setlist Manager - Ayuda e instrucciones">
+          <img src="./icon-192.png" alt="SetlistManager">
+          <span class="brand-title">SetlistManager</span>
+        </button>
+
+        <div class="v-divider"></div>
+
+        <div class="band-selector-wrap">
+          <div id="bandAvatar"></div>
+          <select id="bandSelect" class="band-select" onchange="changeBand(this.value)">
+            <option value="april_crew">April Crew</option>
+            <option value="local_13">Local 13</option>
+            <option value="underground_escape">Underground Escape</option>
+          </select>
         </div>
 
-        <!-- Botones solo con iconos alineados a la derecha con Tooltip (hover y pulsación larga) -->
-        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-            <button id="btnSyncZoom" data-tooltip="Zoom sincronizado: iguala el nivel de escala entre ambos mapas" class="has-tooltip relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all border bg-blue-600/20 border-blue-500/50 text-blue-300 shadow-sm">
-                <i class="fa-solid fa-magnifying-glass-plus text-xs sm:text-sm text-blue-400"></i>
-                <span id="dotSyncZoom" class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]"></span>
+        <div class="header-right-actions">
+          <button id="installPwaBtn" class="btn btn-amber hidden" onclick="installPwa()" title="Instalar aplicación">
+            <span>Instalar</span>
+          </button>
+
+          <button id="menuToggleBtn" class="btn btn-icon" onclick="toggleDropdownMenu(event)" title="Menú de opciones">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
+          </button>
+
+          <!-- MENÚ DESPLEGABLE -->
+          <div id="actionMenu" class="dropdown-menu hidden">
+            <div class="menu-section-title" id="fontScaleHeader">Tamaño de letra (100%)</div>
+            <div class="font-scale-controls">
+              <button id="btnFontDec" class="btn" onclick="decreaseFontScale()" title="Reducir tamaño de letra">A-</button>
+              <button class="btn" onclick="resetFontScale()" title="Restaurar tamaño normal">100%</button>
+              <button id="btnFontInc" class="btn" onclick="increaseFontScale()" title="Aumentar tamaño de letra">A+</button>
+            </div>
+
+            <div class="menu-divider"></div>
+            <div class="menu-section-title">Nube Firebase</div>
+
+            <button class="menu-item" onclick="syncFromFirebase(true); hideDropdownMenu();">
+              <span style="color:#fbbf24;">&#8635;</span>
+              <span>Sincronizar desde Firebase</span>
             </button>
 
-            <button id="btnSyncPan" data-tooltip="Posición sincronizada: mueve ambos mapas manteniendo su separación" class="has-tooltip relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all border bg-slate-800/90 border-slate-700 text-slate-300 hover:bg-slate-750">
-                <i class="fa-solid fa-arrows-up-down-left-right text-xs sm:text-sm text-slate-400"></i>
-                <span id="dotSyncPan" class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-slate-600"></span>
+            <button class="menu-item" onclick="openFirebaseModal()">
+              <span style="color:#fb923c;">&#9729;</span>
+              <span>Configurar URL Firebase</span>
             </button>
 
-            <button id="btnSyncBearing" data-tooltip="Giro sincronizado: rota el Norte de ambos mapas a la vez" class="has-tooltip relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all border bg-slate-800/90 border-slate-700 text-slate-300 hover:bg-slate-750">
-                <i class="fa-regular fa-compass text-xs sm:text-sm text-amber-400"></i>
-                <span id="dotSyncBearing" class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-slate-600"></span>
+            <div class="menu-divider"></div>
+            <div class="menu-section-title">Copia JSON (Backup)</div>
+
+            <button class="menu-item" onclick="downloadMasterJson()">
+              <span style="color:#34d399;">&#8681;</span>
+              <span>Descargar setlists.json</span>
             </button>
 
-            <button id="btnAlignNow" data-tooltip="Igualar vistas: lleva el Mapa 2 al mismo lugar y escala del Mapa 1" class="has-tooltip w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center justify-center transition">
-                <i class="fa-solid fa-clone text-xs sm:text-sm text-cyan-400"></i>
+            <button class="menu-item" onclick="loadFromServerJson(true); hideDropdownMenu();">
+              <span style="color:#22d3ee;">&#9729;</span>
+              <span>Cargar ./setlists.json local</span>
             </button>
 
-            <button id="btnToggleSplitLayout" data-tooltip="División de pantalla: alternar entre Lado a Lado o Arriba y Abajo" class="has-tooltip w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center justify-center transition">
-                <i id="iconSplitLayout" class="fa-solid fa-table-columns text-xs sm:text-sm text-cyan-400"></i>
+            <button class="menu-item" onclick="triggerJsonImport()">
+              <span style="color:#2dd4bf;">&#8679;</span>
+              <span>Importar archivo .json</span>
             </button>
 
-            <button id="btnToggleOverlayWindow" data-tooltip="Superponer mapas: ventana flotante con transparencia ajustable" class="has-tooltip relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all border bg-slate-800/90 border-slate-700 text-cyan-300 hover:border-cyan-500/50">
-                <i class="fa-solid fa-layer-group text-xs sm:text-sm text-[#00E5FF]"></i>
-                <span id="dotOverlayActive" class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-slate-600"></span>
+            <div class="menu-divider"></div>
+            <div class="menu-section-title">Listas y TXT</div>
+
+            <button class="menu-item" onclick="triggerTxtImport()">
+              <span style="color:#34d399;">&#128196;</span>
+              <span>Importar TXT (1 o varios)</span>
             </button>
 
-            <button id="btnInstallPWA" data-tooltip="Instalar Comparamapas en Chrome como aplicación a pantalla completa" class="has-tooltip w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/30 text-[#00E5FF] border border-cyan-500/40 flex items-center justify-center transition">
-                <i class="fa-solid fa-download text-xs sm:text-sm"></i>
+            <button class="menu-item" onclick="exportTxt()">
+              <span style="color:#7dd3fc;">&#8618;</span>
+              <span>Exportar lista actual a TXT</span>
             </button>
+
+            <button class="menu-item" onclick="openSetlistsModal()">
+              <span style="color:#fbbf24;">&#9776;</span>
+              <span>Administrar Repertorios</span>
+            </button>
+
+            <button class="menu-item" onclick="window.print(); hideDropdownMenu();">
+              <span style="color:#c084fc;">&#128424;</span>
+              <span>Imprimir / PDF</span>
+            </button>
+
+            <div class="menu-divider"></div>
+
+            <button class="menu-item" style="color:#fcd34d; font-weight:600;" onclick="openHelpModal(); hideDropdownMenu();">
+              <span>&#9432;</span>
+              <span>Ayuda e Instrucciones</span>
+            </button>
+          </div>
         </div>
-    </header>
+      </div>
 
-    <!-- TOOLTIP FLOTANTE GLOBAL -->
-    <div id="customTooltip" class="pointer-events-none opacity-0 transition-opacity duration-150 fixed z-[2000] px-2.5 py-1.5 rounded-lg bg-slate-950/95 border border-cyan-500/40 text-slate-100 text-[11px] font-medium shadow-2xl max-w-[230px] text-center leading-snug"></div>
+      <!-- FILA 2: ESTADO SINCRONIZACIÓN + ACCIONES RÁPIDAS -->
+      <div class="header-row-2">
+        <span id="saveStatusBadge" class="sync-badge">Sincronizado</span>
 
-    <!-- CONTENEDOR PRINCIPAL DE LOS DOS MAPAS -->
-    <main id="mapsGridContainer" class="flex-1 min-h-0 min-w-0 w-full flex flex-row relative overflow-hidden bg-slate-950">
-        
-        <!-- ==================== PANEL MAPA 1 ==================== -->
-        <section id="panelMap1" class="relative flex-1 basis-0 min-h-0 min-w-0 flex flex-col border-r border-slate-800 overflow-hidden bg-slate-950 map-ui-hidden">
-            <div class="relative flex-1 min-h-0 min-w-0 w-full overflow-hidden">
-                <div id="map1" class="absolute inset-0 w-full h-full z-10"></div>
+        <div class="quick-actions">
+          <button id="undoBtn" class="btn" onclick="undoLastAction()" disabled title="Deshacer último cambio (Ctrl+Z)">
+            <span>&#8630; Deshacer</span>
+          </button>
+          <button class="btn btn-emerald" onclick="saveManual()" title="Guardar en Firebase y navegador">
+            <span>Guardar</span>
+          </button>
+          <button class="btn" onclick="openAddModal()" title="Añadir canción">
+            <span>+ Tema</span>
+          </button>
+        </div>
+      </div>
+    </div>
 
-                <!-- Cruz Central Fija -->
-                <div class="pointer-events-none absolute inset-0 z-[450] flex items-center justify-center">
-                    <div class="relative w-5 h-5 flex items-center justify-center">
-                        <div class="absolute w-full h-[1.5px] bg-blue-400/90 shadow-[0_0_4px_rgba(0,0,0,0.9)]"></div>
-                        <div class="absolute h-full w-[1.5px] bg-blue-400/90 shadow-[0_0_4px_rgba(0,0,0,0.9)]"></div>
-                        <div class="w-1.5 h-1.5 rounded-full border border-white/90 bg-blue-500/40"></div>
-                    </div>
-                </div>
+    <!-- FILA 3: SELECTOR DE REPERTORIO -->
+    <div class="setlist-bar">
+      <div class="container setlist-bar-inner">
+        <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:0;">
+          <span class="setlist-label">Repertorio:</span>
+          <select id="setlistSelect" class="setlist-select" onchange="switchSetlist(this.value)"></select>
+        </div>
+        <button class="link-btn" onclick="openSetlistsModal()">Gestionar</button>
+      </div>
+    </div>
+  </header>
 
-                <!-- Botón Ocultar/Mostrar Controles (Oculto por defecto) -->
-                <button id="btnCleanMap1" data-tooltip="Ocultar o mostrar controles del Mapa 1" class="has-tooltip absolute top-2.5 left-2.5 z-[650] w-8 h-8 rounded-xl bg-slate-900/90 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 text-slate-200 hover:text-white shadow-xl flex items-center justify-center transition pointer-events-auto opacity-75 hover:opacity-100">
-                    <i id="iconCleanMap1" class="fa-solid fa-eye text-xs text-amber-400"></i>
-                </button>
-
-                <!-- Tarjeta Flotante Superior Mapa 1 -->
-                <div id="uiTopOverlay1" class="hidden absolute top-2.5 left-12 right-12 z-[500] flex flex-col gap-1.5 max-w-xl pointer-events-none transition-opacity duration-200">
-                    <div class="flex flex-wrap items-center gap-1 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 p-1.5 rounded-xl shadow-xl pointer-events-auto w-fit max-w-full">
-                        <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-blue-500/10 border border-blue-500/20">
-                            <span class="w-2 h-2 rounded-full bg-blue-400"></span>
-                            <span class="text-[11px] font-bold text-blue-200 tracking-wide">MAPA 1</span>
-                        </div>
-
-                        <select id="projSelect1" class="bg-slate-950/90 border border-slate-700 text-slate-200 text-[11px] rounded-lg px-2 py-1 font-medium focus:outline-none focus:border-blue-500 transition cursor-pointer">
-                            <option value="mercator" selected>Mercator (Estándar)</option>
-                            <option value="true_size">Tamaño Real (Escala cos lat)</option>
-                            <option value="gall_peters">Gall-Peters (Área Equivalente)</option>
-                        </select>
-
-                        <div class="flex flex-wrap items-center bg-slate-950/80 p-0.5 rounded-lg border border-slate-800" data-map-target="1">
-                            <button data-layer="streets" class="layer-btn-1 px-2 py-0.5 rounded-md text-[11px] font-medium transition bg-blue-600 text-white shadow">Calles</button>
-                            <button data-layer="satellite" class="layer-btn-1 px-2 py-0.5 rounded-md text-[11px] font-medium transition text-slate-400 hover:text-white">Satélite</button>
-                            <button data-layer="hybrid" class="layer-btn-1 px-2 py-0.5 rounded-md text-[11px] font-medium transition text-slate-400 hover:text-white">Híbrido</button>
-                            <button data-layer="terrain" class="layer-btn-1 px-2 py-0.5 rounded-md text-[11px] font-medium transition text-slate-400 hover:text-white">Terreno</button>
-                        </div>
-
-                        <button id="btnLocalMeasure1" class="px-2 py-0.5 rounded-lg bg-slate-950/90 hover:bg-rose-600/30 border border-slate-700 text-slate-300 hover:text-rose-200 text-[11px] font-medium transition flex items-center gap-1">
-                            <i class="fa-solid fa-ruler text-rose-400 text-[10px]"></i>
-                            <span id="localMeasureBadge1" class="font-mono text-[10px]">Medir</span>
-                        </button>
-                    </div>
-
-                    <!-- Buscador Independiente Mapa 1 -->
-                    <div class="relative w-full max-w-sm pointer-events-auto">
-                        <form id="searchForm1" class="flex items-center bg-slate-900/95 backdrop-blur-md border border-slate-700/90 focus-within:border-blue-500 rounded-xl shadow-xl overflow-hidden transition">
-                            <span class="pl-2.5 pr-1.5 text-blue-400 text-xs">
-                                <i id="searchIcon1" class="fa-solid fa-magnifying-glass"></i>
-                            </span>
-                            <input id="searchInput1" type="text" autocomplete="off" placeholder="Buscar lugar, país o coords en Mapa 1..." class="w-full bg-transparent py-1.5 pr-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none" />
-                            <button type="button" id="btnClearSearch1" class="hidden px-2 py-1 text-slate-400 hover:text-rose-400 text-xs transition">
-                                <i class="fa-solid fa-xmark"></i>
-                            </button>
-                            <button type="submit" class="px-2.5 py-1.5 bg-blue-600/80 hover:bg-blue-500 text-white text-xs font-semibold transition border-l border-slate-700/80">Ir</button>
-                        </form>
-                        <div id="searchResults1" class="hidden absolute left-0 right-0 mt-1 bg-slate-900/95 backdrop-blur-xl border border-slate-700 rounded-xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto divide-y divide-slate-800/80 z-[600]"></div>
-                    </div>
-                </div>
-
-                <!-- Control Flotante de Brújula y Rotación de Norte (Mapa 1) -->
-                <div id="uiCompassOverlay1" class="hidden absolute top-28 right-2.5 z-[500] flex flex-col items-end gap-1.5 pointer-events-auto transition-opacity duration-200">
-                    <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-1.5 shadow-xl flex flex-col items-center gap-1">
-                        <button id="btnResetNorth1" class="relative w-9 h-9 rounded-lg bg-slate-950/90 hover:bg-slate-800 border border-slate-800 flex items-center justify-center transition group">
-                            <span class="absolute top-0.5 text-[8px] font-bold text-rose-400 tracking-tighter">N</span>
-                            <div id="compassNeedle1" class="w-5 h-5 flex items-center justify-center transition-transform duration-75" style="transform: rotate(0deg);">
-                                <svg viewBox="0 0 24 24" class="w-4 h-4">
-                                    <polygon points="12,2 16,12 12,10 8,12" fill="#f43f5e"/>
-                                    <polygon points="12,22 16,12 12,14 8,12" fill="#cbd5e1"/>
-                                </svg>
-                            </div>
-                        </button>
-                        <span id="bearingValue1" class="font-mono text-[10px] font-bold text-blue-300">0° N</span>
-                        <button id="btnToggleRotPanel1" class="text-[10px] text-slate-400 hover:text-white px-1.5 py-0.5 rounded bg-slate-800/80 w-full text-center transition">
-                            <i class="fa-solid fa-rotate"></i> Girar
-                        </button>
-                    </div>
-
-                    <div id="rotPanel1" class="hidden bg-slate-900/95 backdrop-blur-md border border-slate-700/90 rounded-xl p-2.5 shadow-2xl w-48 flex flex-col gap-2">
-                        <div class="flex items-center justify-between text-[11px] text-slate-300 font-medium">
-                            <span>Orientación Norte</span>
-                            <button data-map="1" data-angle="0" class="quick-rot-btn text-[10px] text-blue-400 hover:underline font-mono">Reset 0°</button>
-                        </div>
-                        <input id="bearingSlider1" type="range" min="0" max="359" value="0" class="bearing-slider w-full" />
-                        <div class="grid grid-cols-4 gap-1">
-                            <button data-map="1" data-delta="-45" class="delta-rot-btn px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-200 border border-slate-700">-45°</button>
-                            <button data-map="1" data-delta="-15" class="delta-rot-btn px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-200 border border-slate-700">-15°</button>
-                            <button data-map="1" data-delta="15" class="delta-rot-btn px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-200 border border-slate-700">+15°</button>
-                            <button data-map="1" data-delta="45" class="delta-rot-btn px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-200 border border-slate-700">+45°</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Tarjeta Flotante de Medición Ultra-Compacta - MAPA 1 -->
-                <div id="measureCard1" class="hidden absolute bottom-2 left-2 z-[550] bg-slate-900/95 backdrop-blur-xl border border-blue-500/40 rounded-lg px-2 py-1 shadow-xl pointer-events-auto flex items-center gap-2">
-                    <span class="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0"></span>
-                    <span id="distPrimary1" class="font-mono text-xs font-bold text-white">0.0 m</span>
-                    <span id="measureCount1" class="font-mono text-[9px] text-slate-400">(0)</span>
-                    <div class="flex items-center gap-1 ml-0.5">
-                        <button id="btnUndoMeasure1" title="Deshacer punto" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[9px] disabled:opacity-40" disabled>
-                            <i class="fa-solid fa-rotate-left"></i>
-                        </button>
-                        <button id="btnClearMeasure1" title="Borrar medición" class="px-1.5 py-0.5 rounded bg-rose-600/25 hover:bg-rose-600 text-rose-300 hover:text-white text-[9px] transition">
-                            <i class="fa-solid fa-xmark"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Barra de estado inferior fija del Mapa 1 -->
-            <div id="uiCoordsOverlay1" class="h-6 px-2.5 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between gap-2 shrink-0 z-[500] text-[10px] font-mono text-slate-300">
-                <div class="flex items-center gap-1.5 min-w-0 truncate">
-                    <span class="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0"></span>
-                    <span class="text-blue-400 font-semibold flex items-center gap-1 shrink-0" title="Altitud del punto central sobre el nivel del mar">
-                        <i class="fa-solid fa-mountain text-[9px]"></i>
-                        <span id="elevMap1">-- m</span>
-                    </span>
-                    <span class="text-slate-700">|</span>
-                    <span id="coordsMap1" class="text-slate-400 truncate">40.3280, -3.7645</span>
-                </div>
-                <span id="scaleBadgeMap1" class="px-1.5 py-0.2 rounded bg-blue-500/15 text-blue-300 text-[9px] shrink-0">Mercator ×1.31</span>
-            </div>
-        </section>
-
-        <!-- ==================== PANEL MAPA 2 ==================== -->
-        <section id="panelMap2" class="relative flex-1 basis-0 min-h-0 min-w-0 flex flex-col overflow-hidden bg-slate-950 map-ui-hidden">
-            <div class="relative flex-1 min-h-0 min-w-0 w-full overflow-hidden">
-                <div id="map2" class="absolute inset-0 w-full h-full z-10"></div>
-
-                <!-- Cruz Central Fija -->
-                <div class="pointer-events-none absolute inset-0 z-[450] flex items-center justify-center">
-                    <div class="relative w-5 h-5 flex items-center justify-center">
-                        <div class="absolute w-full h-[1.5px] bg-emerald-400/90 shadow-[0_0_4px_rgba(0,0,0,0.9)]"></div>
-                        <div class="absolute h-full w-[1.5px] bg-emerald-400/90 shadow-[0_0_4px_rgba(0,0,0,0.9)]"></div>
-                        <div class="w-1.5 h-1.5 rounded-full border border-white/90 bg-emerald-500/40"></div>
-                    </div>
-                </div>
-
-                <!-- Botón Ocultar/Mostrar Controles (Oculto por defecto) -->
-                <button id="btnCleanMap2" data-tooltip="Ocultar o mostrar controles del Mapa 2" class="has-tooltip absolute top-2.5 left-2.5 z-[650] w-8 h-8 rounded-xl bg-slate-900/90 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 text-slate-200 hover:text-white shadow-xl flex items-center justify-center transition pointer-events-auto opacity-75 hover:opacity-100">
-                    <i id="iconCleanMap2" class="fa-solid fa-eye text-xs text-amber-400"></i>
-                </button>
-
-                <!-- Tarjeta Flotante Superior Mapa 2 -->
-                <div id="uiTopOverlay2" class="hidden absolute top-2.5 left-12 right-12 z-[500] flex flex-col gap-1.5 max-w-xl pointer-events-none transition-opacity duration-200">
-                    <div class="flex flex-wrap items-center gap-1 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 p-1.5 rounded-xl shadow-xl pointer-events-auto w-fit max-w-full">
-                        <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                            <span class="text-[11px] font-bold text-emerald-200 tracking-wide">MAPA 2</span>
-                        </div>
-
-                        <select id="projSelect2" class="bg-slate-950/90 border border-slate-700 text-emerald-300 text-[11px] rounded-lg px-2 py-1 font-semibold focus:outline-none focus:border-emerald-500 transition cursor-pointer">
-                            <option value="mercator">Mercator (Estándar)</option>
-                            <option value="true_size" selected>Tamaño Real (Escala cos lat)</option>
-                            <option value="gall_peters">Gall-Peters (Área Equivalente)</option>
-                        </select>
-
-                        <div class="flex flex-wrap items-center bg-slate-950/80 p-0.5 rounded-lg border border-slate-800" data-map-target="2">
-                            <button data-layer="streets" class="layer-btn-2 px-2 py-0.5 rounded-md text-[11px] font-medium transition text-slate-400 hover:text-white">Calles</button>
-                            <button data-layer="satellite" class="layer-btn-2 px-2 py-0.5 rounded-md text-[11px] font-medium transition text-slate-400 hover:text-white">Satélite</button>
-                            <button data-layer="hybrid" class="layer-btn-2 px-2 py-0.5 rounded-md text-[11px] font-medium transition bg-emerald-600 text-white shadow">Híbrido</button>
-                            <button data-layer="terrain" class="layer-btn-2 px-2 py-0.5 rounded-md text-[11px] font-medium transition text-slate-400 hover:text-white">Terreno</button>
-                        </div>
-
-                        <button id="btnLocalMeasure2" class="px-2 py-0.5 rounded-lg bg-slate-950/90 hover:bg-rose-600/30 border border-slate-700 text-slate-300 hover:text-rose-200 text-[11px] font-medium transition flex items-center gap-1">
-                            <i class="fa-solid fa-ruler text-rose-400 text-[10px]"></i>
-                            <span id="localMeasureBadge2" class="font-mono text-[10px]">Medir</span>
-                        </button>
-                    </div>
-
-                    <!-- Buscador Independiente Mapa 2 -->
-                    <div class="relative w-full max-w-sm pointer-events-auto">
-                        <form id="searchForm2" class="flex items-center bg-slate-900/95 backdrop-blur-md border border-slate-700/90 focus-within:border-emerald-500 rounded-xl shadow-xl overflow-hidden transition">
-                            <span class="pl-2.5 pr-1.5 text-emerald-400 text-xs">
-                                <i id="searchIcon2" class="fa-solid fa-magnifying-glass"></i>
-                            </span>
-                            <input id="searchInput2" type="text" autocomplete="off" placeholder="Buscar lugar, país o coords en Mapa 2..." class="w-full bg-transparent py-1.5 pr-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none" />
-                            <button type="button" id="btnClearSearch2" class="hidden px-2 py-1 text-slate-400 hover:text-rose-400 text-xs transition">
-                                <i class="fa-solid fa-xmark"></i>
-                            </button>
-                            <button type="submit" class="px-2.5 py-1.5 bg-emerald-600/80 hover:bg-emerald-500 text-white text-xs font-semibold transition border-l border-slate-700/80">Ir</button>
-                        </form>
-                        <div id="searchResults2" class="hidden absolute left-0 right-0 mt-1 bg-slate-900/95 backdrop-blur-xl border border-slate-700 rounded-xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto divide-y divide-slate-800/80 z-[600]"></div>
-                    </div>
-                </div>
-
-                <!-- Control Flotante de Brújula y Rotación de Norte (Mapa 2) -->
-                <div id="uiCompassOverlay2" class="hidden absolute top-28 right-2.5 z-[500] flex flex-col items-end gap-1.5 pointer-events-auto transition-opacity duration-200">
-                    <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-1.5 shadow-xl flex flex-col items-center gap-1">
-                        <button id="btnResetNorth2" class="relative w-9 h-9 rounded-lg bg-slate-950/90 hover:bg-slate-800 border border-slate-800 flex items-center justify-center transition group">
-                            <span class="absolute top-0.5 text-[8px] font-bold text-rose-400 tracking-tighter">N</span>
-                            <div id="compassNeedle2" class="w-5 h-5 flex items-center justify-center transition-transform duration-75" style="transform: rotate(0deg);">
-                                <svg viewBox="0 0 24 24" class="w-4 h-4">
-                                    <polygon points="12,2 16,12 12,10 8,12" fill="#f43f5e"/>
-                                    <polygon points="12,22 16,12 12,14 8,12" fill="#cbd5e1"/>
-                                </svg>
-                            </div>
-                        </button>
-                        <span id="bearingValue2" class="font-mono text-[10px] font-bold text-emerald-300">0° N</span>
-                        <button id="btnToggleRotPanel2" class="text-[10px] text-slate-400 hover:text-white px-1.5 py-0.5 rounded bg-slate-800/80 w-full text-center transition">
-                            <i class="fa-solid fa-rotate"></i> Girar
-                        </button>
-                    </div>
-
-                    <div id="rotPanel2" class="hidden bg-slate-900/95 backdrop-blur-md border border-slate-700/90 rounded-xl p-2.5 shadow-2xl w-48 flex flex-col gap-2">
-                        <div class="flex items-center justify-between text-[11px] text-slate-300 font-medium">
-                            <span>Orientación Norte</span>
-                            <button data-map="2" data-angle="0" class="quick-rot-btn text-[10px] text-emerald-400 hover:underline font-mono">Reset 0°</button>
-                        </div>
-                        <input id="bearingSlider2" type="range" min="0" max="359" value="0" class="bearing-slider w-full" />
-                        <div class="grid grid-cols-4 gap-1">
-                            <button data-map="2" data-delta="-45" class="delta-rot-btn px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-200 border border-slate-700">-45°</button>
-                            <button data-map="2" data-delta="-15" class="delta-rot-btn px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-200 border border-slate-700">-15°</button>
-                            <button data-map="2" data-delta="15" class="delta-rot-btn px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-200 border border-slate-700">+15°</button>
-                            <button data-map="2" data-delta="45" class="delta-rot-btn px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-200 border border-slate-700">+45°</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Tarjeta Flotante de Medición Ultra-Compacta - MAPA 2 -->
-                <div id="measureCard2" class="hidden absolute bottom-2 left-2 z-[550] bg-slate-900/95 backdrop-blur-xl border border-emerald-500/40 rounded-lg px-2 py-1 shadow-xl pointer-events-auto flex items-center gap-2">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
-                    <span id="distPrimary2" class="font-mono text-xs font-bold text-white">0.0 m</span>
-                    <span id="measureCount2" class="font-mono text-[9px] text-slate-400">(0)</span>
-                    <div class="flex items-center gap-1 ml-0.5">
-                        <button id="btnUndoMeasure2" title="Deshacer punto" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[9px] disabled:opacity-40" disabled>
-                            <i class="fa-solid fa-rotate-left"></i>
-                        </button>
-                        <button id="btnClearMeasure2" title="Borrar medición" class="px-1.5 py-0.5 rounded bg-rose-600/25 hover:bg-rose-600 text-rose-300 hover:text-white text-[9px] transition">
-                            <i class="fa-solid fa-xmark"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Barra de estado inferior fija del Mapa 2 -->
-            <div id="uiCoordsOverlay2" class="h-6 px-2.5 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between gap-2 shrink-0 z-[500] text-[10px] font-mono text-slate-300">
-                <div class="flex items-center gap-1.5 min-w-0 truncate">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
-                    <span class="text-emerald-400 font-semibold flex items-center gap-1 shrink-0" title="Altitud del punto central sobre el nivel del mar">
-                        <i class="fa-solid fa-mountain text-[9px]"></i>
-                        <span id="elevMap2">-- m</span>
-                    </span>
-                    <span class="text-slate-700">|</span>
-                    <span id="coordsMap2" class="text-slate-400 truncate">40.3280, -3.7645</span>
-                </div>
-                <span id="scaleBadgeMap2" class="px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-300 text-[9px] shrink-0">Escala Real (1:1)</span>
-            </div>
-        </section>
-
-        <!-- ==================== VENTANA FLOTANTE ARRASTRABLE Y REDIMENSIONABLE: SUPERPOSICIÓN TRANSPARENTE ==================== -->
-        <div id="overlayMiniWindow" style="width: 430px; height: 265px; left: calc(50% - 215px); bottom: 32px;" class="hidden fixed z-[880] max-w-[96vw] max-h-[85vh] min-w-[260px] min-h-[180px] bg-slate-900/95 backdrop-blur-xl border border-cyan-500/45 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-            <div id="overlayDragHandle" class="px-3 py-1.5 bg-slate-950/95 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0 cursor-move touch-none">
-                <div class="flex items-center gap-1.5 min-w-0">
-                    <i class="fa-solid fa-grip-vertical text-slate-500 text-xs"></i>
-                    <i class="fa-solid fa-layer-group text-[#00E5FF] text-xs"></i>
-                    <span class="text-[11px] font-bold text-slate-100 tracking-wide truncate">Superposición</span>
-                    <span id="overlayOrderBadge" class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-cyan-300 border border-slate-700 shrink-0">M2 sobre M1</span>
-                </div>
-                <div class="flex items-center gap-1 shrink-0">
-                    <button id="btnSwapOverlayOrder" data-tooltip="Invertir mapa superior" class="has-tooltip p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[10px] transition">
-                        <i class="fa-solid fa-arrow-right-arrow-left"></i>
-                    </button>
-                    <button id="btnCloseOverlayWindow" data-tooltip="Cerrar ventana superpuesta" class="has-tooltip p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white text-[10px] transition">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-            </div>
-
-            <div class="relative flex-1 min-h-0 w-full overflow-hidden bg-slate-950">
-                <div id="overlayMap1" class="absolute inset-0 w-full h-full z-10 pointer-events-none"></div>
-                <div id="overlayMap2" class="absolute inset-0 w-full h-full z-20 pointer-events-none transition-opacity duration-75" style="opacity: 0.55;"></div>
-
-                <div class="absolute top-2 left-2 z-30 pointer-events-none flex items-center gap-1.5">
-                    <span id="overlayTagBase" class="px-1.5 py-0.5 rounded bg-blue-950/85 border border-blue-500/40 text-[9px] font-semibold text-blue-200">Base: Mapa 1</span>
-                    <span id="overlayTagTop" class="px-1.5 py-0.5 rounded bg-emerald-950/85 border border-emerald-500/40 text-[9px] font-semibold text-emerald-200">Superior: Mapa 2</span>
-                </div>
-            </div>
-
-            <div class="relative px-3 py-2 pr-6 bg-slate-950/95 border-t border-slate-800 flex items-center gap-2 shrink-0">
-                <i class="fa-solid fa-circle-half-stroke text-[#00E5FF] text-xs"></i>
-                <input id="overlayOpacitySlider" type="range" min="0" max="100" value="55" class="opacity-slider flex-1 min-w-0" />
-                <span id="overlayOpacityValue" class="font-mono text-[11px] font-bold text-[#00E5FF] w-8 text-right">55%</span>
-                <div class="flex items-center gap-1">
-                    <button data-opacity="0" class="preset-opacity-btn px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[9px] font-mono text-slate-300">0%</button>
-                    <button data-opacity="50" class="preset-opacity-btn px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[9px] font-mono text-slate-300">50%</button>
-                    <button data-opacity="100" class="preset-opacity-btn px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[9px] font-mono text-slate-300">100%</button>
-                </div>
-
-                <div id="overlayResizeHandle" title="Arrastrar para cambiar tamaño" class="absolute bottom-0 right-0 w-5 h-5 cursor-nwse-resize flex items-end justify-end p-1 text-cyan-400/80 hover:text-cyan-300 touch-none">
-                    <svg viewBox="0 0 12 12" class="w-3 h-3">
-                        <path d="M11 1L1 11M11 5L5 11M11 9L9 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                    </svg>
-                </div>
-            </div>
+  <!-- PANEL SUPERIOR: MINUTAJE EN VIVO -->
+  <section class="metrics-section">
+    <div class="container">
+      <div class="metrics-card">
+        <div class="metric-box stage">
+          <div class="metric-title">En Escenario</div>
+          <div id="checkedTimeDisplay" class="metric-value">00:00</div>
+          <div id="checkedCountDisplay" class="metric-sub">0 de 0 temas</div>
         </div>
 
-        <!-- Notificación Toast -->
-        <div id="toastNotification" class="pointer-events-none opacity-0 transition-all duration-300 transform translate-y-2 fixed top-16 left-1/2 -translate-x-1/2 z-[1200] bg-slate-900/95 border border-slate-700 text-slate-100 px-4 py-2 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-medium">
-            <i class="fa-solid fa-circle-info text-[#00E5FF]"></i>
-            <span id="toastMessage">Sincronización activa</span>
+        <div class="metric-box">
+          <div class="metric-title">Total Repertorio</div>
+          <div id="totalTimeDisplay" class="metric-value">00:00</div>
+          <div id="totalCountDisplay" class="metric-sub">0 temas en lista</div>
         </div>
-    </main>
 
-    <script>
-        /**************************************************************************
-         * CONFIGURACIÓN PWA (INSTALABLE EN CHROME A PANTALLA COMPLETA)
-         **************************************************************************/
-        let deferredInstallPrompt = null;
+        <div class="metrics-bulk-actions no-print">
+          <button class="btn" onclick="toggleSelectAll(true)">Marcar Todo</button>
+          <button class="btn" onclick="toggleSelectAll(false)">Desmarcar Todo</button>
+        </div>
+      </div>
+    </div>
+  </section>
 
-        (function setupInstallablePWA() {
-            const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0A0F1D"/><path d="M128 160l96-48v240l-96 48V160zm128 48l96-48v240l-96 48V208z" fill="#00E5FF"/></svg>`;
-            const iconDataUrl = 'data:image/svg+xml,' + encodeURIComponent(svgIcon);
+  <!-- LISTA PRINCIPAL DE CANCIONES -->
+  <main class="tracks-main">
+    <div class="container">
+      <div id="trackListContainer" class="track-list"></div>
+      <div id="emptyListNotice" class="empty-notice hidden">
+        No hay temas en este repertorio. Usa el menú (⋮) para importar un archivo TXT o pulsa + Tema.
+      </div>
+    </div>
+  </main>
 
-            const manifestObj = {
-                name: 'Comparamapas - Visor Dual de Mapas',
-                short_name: 'Comparamapas',
-                description: 'Comparador dual de Google Maps con escala real, rotación de norte, superposición y medidor de distancia.',
-                start_url: window.location.href,
-                scope: './',
-                display: 'fullscreen',
-                display_override: ['fullscreen', 'standalone'],
-                orientation: 'any',
-                background_color: '#0A0F1D',
-                theme_color: '#0A0F1D',
-                icons: [
-                    { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-                    { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
-                ]
-            };
+  <!-- INPUTS OCULTOS PARA ARCHIVOS -->
+  <input type="file" id="txtFileInput" accept=".txt,text/plain" multiple class="hidden" onchange="handleTxtFilesSelected(event)">
+  <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden" onchange="handleJsonFileSelected(event)">
 
-            try {
-                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-                const manifestUrl = URL.createObjectURL(manifestBlob);
-                document.getElementById('pwaManifestLink').setAttribute('href', manifestUrl);
-            } catch (e) {}
+  <!-- MODAL: CONFIGURAR FIREBASE -->
+  <div id="firebaseModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeFirebaseModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Conexión con Firebase Realtime Database</h3>
+        <button class="modal-close" onclick="closeFirebaseModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0; color:#94a3b8; font-size:12px; line-height:1.45;">
+          URL de tu Realtime Database. Al pulsar <strong style="color:#f1f5f9;">Guardar</strong>, los setlists se sincronizan en la nube para toda la banda sin pedir claves.
+        </p>
+        <div class="form-group">
+          <label for="fbUrlInput">URL de Firebase Realtime Database</label>
+          <input type="url" id="fbUrlInput" class="form-input" style="font-family:monospace; font-size:12px;" placeholder="https://setlist-manager-37c8f-default-rtdb.europe-west1.firebasedatabase.app">
+        </div>
+        <div id="fbStatusMsg" class="hidden" style="font-size:11.5px;"></div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <button class="btn" onclick="resetFirebaseUrl()">Restaurar URL por defecto</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" onclick="closeFirebaseModal()">Cancelar</button>
+          <button class="btn btn-emerald" onclick="saveFirebaseConfig()">Guardar y Sincronizar</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
-            if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
-                const swCode = `
-                    self.addEventListener('install', (e) => self.skipWaiting());
-                    self.addEventListener('activate', (e) => self.clients.claim());
-                    self.addEventListener('fetch', (e) => {
-                        e.respondWith(fetch(e.request).catch(() => new Response('', { status: 503 })));
-                    });
-                `;
-                try {
-                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
-                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
-                } catch (e) {}
+  <!-- MODAL: GESTIÓN DE REPERTORIOS -->
+  <div id="setlistsModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeSetlistsModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Repertorios de la Banda</h3>
+        <button class="modal-close" onclick="closeSetlistsModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="newSetlistNameInput" class="form-input" placeholder="Nombre nueva lista..." onkeydown="if(event.key==='Enter') createSetlist()">
+          <button class="btn btn-emerald" onclick="createSetlist()">Crear</button>
+        </div>
+        <div id="modalSetlistItems" style="display:flex; flex-direction:column; gap:6px; max-height:260px; overflow-y:auto;"></div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <div style="display:flex; gap:6px;">
+          <button class="btn" style="border-color:rgba(16,185,129,0.4); color:#6ee7b7;" onclick="saveManual()">Subir a Firebase</button>
+          <button class="btn" onclick="downloadMasterJson()">Backup JSON</button>
+        </div>
+        <button class="btn" onclick="closeSetlistsModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AÑADIR / EDITAR CANCIÓN -->
+  <div id="editModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeEditModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="editModalTitle" class="modal-title">Editar Canción</h3>
+        <button class="modal-close" onclick="closeEditModal()">&times;</button>
+      </div>
+      <input type="hidden" id="editTrackId">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="editTitleInput">Título</label>
+          <input type="text" id="editTitleInput" class="form-input" placeholder="Título del tema">
+        </div>
+        <div class="form-group">
+          <label for="editArtistInput">Artista / Referencia</label>
+          <input type="text" id="editArtistInput" class="form-input" placeholder="Grupo o artista original">
+        </div>
+        <div class="form-group">
+          <label for="editDurationInput">Duración (MM:SS o segundos)</label>
+          <input type="text" id="editDurationInput" class="form-input" style="font-family:monospace;" placeholder="Ej: 03:45 o 225">
+        </div>
+        <div class="form-group">
+          <label for="editCommentsInput">Comentarios</label>
+          <textarea id="editCommentsInput" class="form-textarea" placeholder="Anotaciones, letras, tonos, estructura, entradas..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeEditModal()">Cancelar</button>
+        <button class="btn btn-emerald" onclick="saveEditModal()">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AYUDA E INSTRUCCIONES -->
+  <div id="helpModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeHelpModal()">
+    <div class="modal-card" style="max-width:500px;">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <img src="./icon-192.png" alt="SetlistManager" style="width:36px; height:36px; border-radius:8px;">
+          <div>
+            <h3 class="modal-title">SetlistManager</h3>
+            <div style="font-size:11px; color:#94a3b8;">April Crew · Local 13 · Underground Escape</div>
+          </div>
+        </div>
+        <button class="modal-close" onclick="closeHelpModal()">&times;</button>
+      </div>
+      <div class="modal-body" style="line-height:1.5;">
+        <p style="margin:0;">
+          Aplicación web progresiva (PWA) homóloga a la versión nativa Android, diseñada para preparar, cronometrar y sincronizar repertorios en directo funcionando <strong style="color:#34d399;">100 % sin conexión</strong>.
+        </p>
+        <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:6px;">
+          <li><strong style="color:#fff;">Cambio de grupo y repertorio:</strong> Selecciona la banda arriba y cambia o crea listas en la barra de <em>Repertorio</em>.</li>
+          <li><strong style="color:#fff;">Orden y selección en escenario:</strong> Arrastra desde el icono de puntos (<span style="font-family:monospace;">⠿</span>) para reordenar temas y marca cada canción para calcular al instante el tiempo <em>En Escenario</em>.</li>
+          <li><strong style="color:#fff;">Comentarios por canción:</strong> Edita cualquier tema para añadir anotaciones, letras, tonos o entradas en su bloque de <em>Comentarios</em>.</li>
+          <li><strong style="color:#fff;">Tamaño de letra:</strong> Ajusta <strong>A- / 100% / A+</strong> desde el menú superior derecho (<span style="font-family:monospace;">⋮</span>) para leer cómodamente en el escenario.</li>
+          <li><strong style="color:#fff;">Offline y Nube Firebase:</strong> Cada cambio se guarda al instante en local y se sincroniza automáticamente con la URL de Firebase configurada al haber conexión.</li>
+          <li><strong style="color:#fff;">TXT con comentarios:</strong> Al importar o exportar <span style="font-family:monospace;">.txt</span>, el formato <span style="font-family:monospace;">Título - Artista - MM:SS // Comentarios</span> conserva tus notas.</li>
+        </ul>
+        <div style="border-top:1px solid var(--slate-800); padding-top:8px; color:#34d399; font-weight:700;">
+          By Javinet3D + AI
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-emerald" onclick="closeHelpModal()">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BANNER TOAST -->
+  <div id="toastBanner" class="toast-banner hidden"></div>
+
+  <script>
+    const FIREBASE_DEFAULT_URL = "https://setlist-manager-37c8f-default-rtdb.europe-west1.firebasedatabase.app";
+    const FIREBASE_CONFIG_STORAGE_KEY = "BAND_SETLIST_FIREBASE_URL_V1";
+    const LOCAL_DATA_STORAGE_KEY = "BAND_SETLIST_DATA_V2";
+    const PENDING_SYNC_STORAGE_KEY = "BAND_SETLIST_PENDING_CLOUD_SYNC_V1";
+    const FONT_SCALE_STORAGE_KEY = "BAND_SETLIST_FONT_SCALE_V1";
+
+    let deferredInstallPrompt = null;
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Error registrando Service Worker:', err);
+        });
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(() => {});
+        }
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('installPwaBtn');
+      if (btn) btn.classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const btn = document.getElementById('installPwaBtn');
+      if (btn) btn.classList.add('hidden');
+      showToast('App instalada correctamente en el dispositivo.');
+    });
+
+    async function installPwa() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        deferredInstallPrompt = null;
+        document.getElementById('installPwaBtn').classList.add('hidden');
+      }
+    }
+
+    // LOGOS VECTORIALES DE LAS BANDAS
+    const LOGO_APRIL_CREW_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+        <circle cx="500" cy="500" r="485" fill="#ffffff" stroke="#111111" stroke-width="8"/>
+        <path d="M 43 495 C 40 345, 160 250, 305 253 C 448 256, 526 355, 522 485 C 519 520, 513 546, 502 566 C 512 544, 516 516, 515 485 C 512 365, 434 277, 302 275 C 166 273, 52 364, 43 495 Z" fill="#111111"/>
+        <path d="M 45 530 C 66 668, 175 762, 312 758 C 385 755, 445 724, 510 688 C 595 642, 710 622, 918 625 C 924 625, 924 636, 916 636 C 712 636, 600 656, 516 702 C 448 740, 386 774, 310 776 C 168 779, 58 678, 45 530 Z" fill="#111111"/>
+        <text x="86" y="516" font-family="Georgia, 'Times New Roman', serif" font-size="112" fill="#111111" letter-spacing="3">APRIL</text>
+        <text x="515" y="592" font-family="Georgia, 'Times New Roman', serif" font-size="112" fill="#111111" letter-spacing="3">CREW</text>
+      </svg>
+    `);
+
+    const LOGO_LOCAL_13_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+        <rect width="1000" height="1000" rx="500" fill="#ffffff"/>
+        <circle cx="500" cy="500" r="485" fill="none" stroke="#1c1c1c" stroke-width="10"/>
+        <circle cx="500" cy="360" r="145" fill="none" stroke="#1c1c1c" stroke-width="26"/>
+        <circle cx="500" cy="345" r="52" fill="#1c1c1c"/>
+        <rect x="482" y="95" width="36" height="390" fill="#1c1c1c"/>
+        <text x="500" y="760" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="165" fill="#1c1c1c">LOCAL 13</text>
+      </svg>
+    `);
+
+    const LOGO_UNDERGROUND_ESCAPE_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+        <rect width="1000" height="1000" rx="500" fill="#071206"/>
+        <rect x="190" y="256" width="620" height="404" rx="18" fill="none" stroke="#76e85b" stroke-width="20"/>
+        <circle cx="472" cy="336" r="28" fill="#76e85b"/>
+        <path d="M 412 374 L 468 374 C 482 374, 492 384, 498 398 L 516 440 L 552 440 C 562 440, 568 446, 568 454 C 568 462, 562 468, 552 468 L 500 468 C 492 468, 486 462, 482 454 L 468 424 L 456 476 L 518 544 L 542 612 C 546 624, 540 634, 528 638 C 516 642, 506 636, 502 624 L 480 562 L 424 504 L 392 568 C 386 580, 376 586, 362 586 L 266 586 C 254 586, 246 578, 246 566 C 246 554, 254 546, 266 546 L 350 546 L 386 472 L 402 414 L 372 426 L 356 466 C 352 476, 342 480, 332 476 C 322 472, 318 462, 322 452 L 344 402 C 348 392, 356 386, 368 382 Z" fill="#76e85b"/>
+        <polygon points="582,424 670,424 634,376 692,376 764,462 692,548 634,548 670,500 582,500" fill="#76e85b"/>
+        <text x="500" y="732" text-anchor="middle" font-family="'Trebuchet MS', Arial, sans-serif" font-weight="700" font-size="52" fill="#76e85b" letter-spacing="2">UNDERGROUND ESCAPE</text>
+      </svg>
+    `);
+
+    const BAND_DATA = {
+      april_crew: {
+        name: "April Crew",
+        logo: LOGO_APRIL_CREW_SVG,
+        defaultSetlist: [
+          { id: 1, title: "Personal Jesus - Single Version", artist: "Depeche Mode", duration: 224, checked: true, comments: "" },
+          { id: 2, title: "Where Is My Mind?", artist: "Pixies", duration: 232, checked: true, comments: "" },
+          { id: 3, title: "Boys Don't Cry", artist: "The Cure", duration: 157, checked: true, comments: "" },
+          { id: 4, title: "Evil", artist: "Interpol", duration: 216, checked: true, comments: "" },
+          { id: 5, title: "This Picture", artist: "Placebo", duration: 216, checked: true, comments: "" },
+          { id: 6, title: "Somebody Told Me", artist: "The Killers", duration: 197, checked: true, comments: "" },
+          { id: 7, title: "Common People - Single Version", artist: "Pulp", duration: 351, checked: true, comments: "" },
+          { id: 8, title: "Reptilia", artist: "The Strokes", duration: 220, checked: true, comments: "" },
+          { id: 9, title: "There Is a Light That Never Goes Out - 2011 Remaster", artist: "The Smiths", duration: 245, checked: true, comments: "" },
+          { id: 10, title: "Dreaming of You", artist: "The Coral", duration: 141, checked: true, comments: "" },
+          { id: 11, title: "Disorder", artist: "Joy Division", duration: 213, checked: true, comments: "" },
+          { id: 12, title: "Use Somebody", artist: "Kings of Leon", duration: 231, checked: true, comments: "" },
+          { id: 13, title: "The Outside", artist: "Grand Avenue", duration: 219, checked: true, comments: "" },
+          { id: 14, title: "Munich", artist: "Editors", duration: 226, checked: true, comments: "" },
+          { id: 15, title: "Dakota", artist: "Stereophonics", duration: 297, checked: true, comments: "" },
+          { id: 16, title: "Lonely Boy", artist: "The Black Keys", duration: 194, checked: true, comments: "" },
+          { id: 17, title: "Plug in Baby", artist: "Muse", duration: 220, checked: true, comments: "" },
+          { id: 18, title: "505", artist: "Arctic Monkeys", duration: 254, checked: true, comments: "" },
+          { id: 19, title: "Dancing With Myself", artist: "Billy Idol", duration: 299, checked: true, comments: "" },
+          { id: 20, title: "The Pretender", artist: "Foo Fighters", duration: 269, checked: true, comments: "" },
+          { id: 21, title: "Every You Every Me", artist: "Placebo", duration: 215, checked: true, comments: "" }
+        ]
+      },
+      local_13: {
+        name: "Local 13",
+        logo: LOGO_LOCAL_13_SVG,
+        defaultSetlist: [
+          { id: 101, title: "Turnedo", artist: "Iván Ferreiro", duration: 275, checked: true, comments: "" },
+          { id: 102, title: "Insurrección", artist: "El Último de la Fila", duration: 134, checked: true, comments: "" },
+          { id: 103, title: "Cien Gaviotas", artist: "Duncan Dhu", duration: 180, checked: true, comments: "" },
+          { id: 104, title: "La Chica de Ayer", artist: "Nacha Pop", duration: 205, checked: true, comments: "" }
+        ]
+      },
+      underground_escape: {
+        name: "Underground Escape",
+        logo: LOGO_UNDERGROUND_ESCAPE_SVG,
+        defaultSetlist: [
+          { id: 201, title: "Smells Like Teen Spirit", artist: "Nirvana", duration: 301, checked: true, comments: "" },
+          { id: 202, title: "Killing in the Name", artist: "Rage Against The Machine", duration: 314, checked: true, comments: "" },
+          { id: 203, title: "Zombie", artist: "The Cranberries", duration: 306, checked: true, comments: "" }
+        ]
+      }
+    };
+
+    let currentBandKey = "april_crew";
+    let appData = null;
+    let isModified = false;
+    let pendingCloudSync = localStorage.getItem(PENDING_SYNC_STORAGE_KEY) === "1";
+    let isSyncingNow = false;
+    let undoStack = [];
+    const MAX_UNDO_STEPS = 30;
+    let renamingSetlistId = null;
+    let fontScale = 1.0;
+
+    // CONTROL DE TAMAÑO DE LETRA
+    function loadFontScale() {
+      const saved = parseFloat(localStorage.getItem(FONT_SCALE_STORAGE_KEY));
+      fontScale = (!isNaN(saved) && saved >= 0.8 && saved <= 1.6) ? saved : 1.0;
+      applyFontScale();
+    }
+
+    function applyFontScale() {
+      document.documentElement.style.setProperty('--font-scale', fontScale.toFixed(1));
+      const pct = Math.round(fontScale * 100);
+      const headerEl = document.getElementById('fontScaleHeader');
+      if (headerEl) headerEl.textContent = `Tamaño de letra (${pct}%)`;
+      const decBtn = document.getElementById('btnFontDec');
+      const incBtn = document.getElementById('btnFontInc');
+      if (decBtn) decBtn.disabled = fontScale <= 0.81;
+      if (incBtn) incBtn.disabled = fontScale >= 1.59;
+    }
+
+    function increaseFontScale() {
+      fontScale = Math.min(1.6, Math.round((fontScale + 0.1) * 10) / 10);
+      localStorage.setItem(FONT_SCALE_STORAGE_KEY, fontScale.toFixed(1));
+      applyFontScale();
+      showToast(`Tamaño de letra: ${Math.round(fontScale * 100)}%`);
+    }
+
+    function decreaseFontScale() {
+      fontScale = Math.max(0.8, Math.round((fontScale - 0.1) * 10) / 10);
+      localStorage.setItem(FONT_SCALE_STORAGE_KEY, fontScale.toFixed(1));
+      applyFontScale();
+      showToast(`Tamaño de letra: ${Math.round(fontScale * 100)}%`);
+    }
+
+    function resetFontScale() {
+      fontScale = 1.0;
+      localStorage.setItem(FONT_SCALE_STORAGE_KEY, "1.0");
+      applyFontScale();
+      showToast("Tamaño de letra restaurado (100%)");
+    }
+
+    function getDefaultAppData() {
+      return {
+        activeBand: "april_crew",
+        bands: {
+          april_crew: {
+            activeSetlistId: "repertorio_principal",
+            setlists: {
+              repertorio_principal: {
+                name: "Repertorio Completo (21 temas)",
+                tracks: JSON.parse(JSON.stringify(BAND_DATA.april_crew.defaultSetlist))
+              }
             }
-        })();
+          },
+          local_13: {
+            activeSetlistId: "repertorio_local13",
+            setlists: {
+              repertorio_local13: {
+                name: "Lista Directo",
+                tracks: JSON.parse(JSON.stringify(BAND_DATA.local_13.defaultSetlist))
+              }
+            }
+          },
+          underground_escape: {
+            activeSetlistId: "repertorio_ue",
+            setlists: {
+              repertorio_ue: {
+                name: "Setlist Escape",
+                tracks: JSON.parse(JSON.stringify(BAND_DATA.underground_escape.defaultSetlist))
+              }
+            }
+          }
+        }
+      };
+    }
 
-        window.addEventListener('beforeinstallprompt', (e) => {
+    function normalizeAppData(data) {
+      if (!data || typeof data !== 'object' || !data.bands || typeof data.bands !== 'object') return null;
+      const defaults = getDefaultAppData();
+      for (const bKey of Object.keys(defaults.bands)) {
+        if (!data.bands[bKey] || !data.bands[bKey].setlists) {
+          data.bands[bKey] = defaults.bands[bKey];
+        }
+      }
+      for (const bKey of Object.keys(data.bands)) {
+        const band = data.bands[bKey];
+        for (const sId of Object.keys(band.setlists)) {
+          const tracks = band.setlists[sId].tracks || [];
+          band.setlists[sId].tracks = tracks.map((t, idx) => ({
+            id: t.id || (Date.now() + idx),
+            title: t.title || "Tema sin título",
+            artist: t.artist || "",
+            duration: Math.max(0, parseInt(t.duration, 10) || 180),
+            checked: t.checked !== false,
+            comments: typeof t.comments === 'string' ? t.comments : (typeof t.comentarios === 'string' ? t.comentarios : "")
+          }));
+        }
+      }
+      return data;
+    }
+
+    // CONFIGURACIÓN FIREBASE
+    function getFirebaseBaseUrl() {
+      const saved = (localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY) || "").trim();
+      const raw = saved || FIREBASE_DEFAULT_URL;
+      return raw.replace(/\/+$/, "");
+    }
+
+    function openFirebaseModal() {
+      hideDropdownMenu();
+      document.getElementById('fbUrlInput').value = getFirebaseBaseUrl();
+      document.getElementById('fbStatusMsg').classList.add('hidden');
+      document.getElementById('firebaseModal').classList.remove('hidden');
+    }
+
+    function closeFirebaseModal() {
+      document.getElementById('firebaseModal').classList.add('hidden');
+    }
+
+    function resetFirebaseUrl() {
+      localStorage.removeItem(FIREBASE_CONFIG_STORAGE_KEY);
+      document.getElementById('fbUrlInput').value = FIREBASE_DEFAULT_URL;
+      showToast("URL de Firebase restaurada al valor por defecto.");
+    }
+
+    async function saveFirebaseConfig() {
+      const urlVal = document.getElementById('fbUrlInput').value.trim().replace(/\/+$/, "");
+      const statusEl = document.getElementById('fbStatusMsg');
+      statusEl.classList.remove('hidden');
+
+      if (!urlVal || !urlVal.startsWith("http")) {
+        statusEl.style.color = "#fb7185";
+        statusEl.textContent = "Introduce una URL válida de Firebase (https://...).";
+        return;
+      }
+
+      localStorage.setItem(FIREBASE_CONFIG_STORAGE_KEY, urlVal);
+      statusEl.style.color = "#fbbf24";
+      statusEl.textContent = "Conectando con Firebase...";
+
+      const synced = await syncFromFirebase(false);
+      if (synced) {
+        statusEl.style.color = "#34d399";
+        statusEl.textContent = "Conectado y sincronizado con Firebase.";
+        setTimeout(() => closeFirebaseModal(), 700);
+      } else {
+        statusEl.style.color = "#34d399";
+        statusEl.textContent = "URL guardada. Base de datos vacía; pulsa Guardar para subir los datos.";
+        setTimeout(() => closeFirebaseModal(), 1000);
+      }
+    }
+
+    function setPendingCloudSync(flag) {
+      pendingCloudSync = !!flag;
+      if (pendingCloudSync) {
+        localStorage.setItem(PENDING_SYNC_STORAGE_KEY, "1");
+      } else {
+        localStorage.removeItem(PENDING_SYNC_STORAGE_KEY);
+      }
+    }
+
+    function persistLocalImmediately() {
+      try {
+        localStorage.setItem(LOCAL_DATA_STORAGE_KEY, JSON.stringify(appData));
+        return true;
+      } catch (err) {
+        console.error("Error guardando en localStorage:", err);
+        return false;
+      }
+    }
+
+    async function syncFromFirebase(notify = false) {
+      const baseUrl = getFirebaseBaseUrl();
+      if (!baseUrl) return false;
+
+      if (!navigator.onLine) {
+        updateStatusBadge();
+        if (notify) showToast("Sin conexión: trabajando con copia local.");
+        return false;
+      }
+
+      if (pendingCloudSync) {
+        const flushed = await flushPendingCloudSync(notify);
+        if (flushed) return true;
+      }
+
+      setSyncingStatus("Sincronizando...");
+      try {
+        const res = await fetch(`${baseUrl}/setlists.json?_t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const rawParsed = await res.json();
+        const normalized = normalizeAppData(rawParsed);
+
+        if (normalized) {
+          const prevBand = currentBandKey;
+          appData = normalized;
+          if (appData.bands[prevBand]) {
+            appData.activeBand = prevBand;
+          }
+          persistLocalImmediately();
+          applyLoadedData();
+          isModified = false;
+          setPendingCloudSync(false);
+          updateStatusBadge();
+          if (notify) showToast("Sincronizado desde Firebase.");
+          return true;
+        } else {
+          updateStatusBadge();
+          if (notify) showToast("Firebase aún no tiene datos guardados. Pulsa Guardar para subirlos.");
+          return false;
+        }
+      } catch (err) {
+        updateStatusBadge();
+        if (notify) showToast("Sin conexión con Firebase. Usando datos locales.");
+        return false;
+      }
+    }
+
+    async function pushToFirebase() {
+      const baseUrl = getFirebaseBaseUrl();
+      if (!baseUrl || !navigator.onLine) return false;
+
+      setSyncingStatus("Subiendo...");
+      try {
+        const res = await fetch(`${baseUrl}/setlists.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(appData)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return true;
+      } catch (err) {
+        console.error("Error guardando en Firebase:", err);
+        return false;
+      }
+    }
+
+    async function flushPendingCloudSync(notify = false) {
+      if (!pendingCloudSync || isSyncingNow || !navigator.onLine) return false;
+      isSyncingNow = true;
+      try {
+        const ok = await pushToFirebase();
+        if (ok) {
+          setPendingCloudSync(false);
+          isModified = false;
+          updateStatusBadge();
+          if (notify) showToast("Conexión recuperada: cambios sincronizados con Firebase.");
+          return true;
+        } else {
+          updateStatusBadge();
+          return false;
+        }
+      } finally {
+        isSyncingNow = false;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      loadFontScale();
+      const hasLocal = loadInitialData();
+      applyLoadedData();
+      updateStatusBadge();
+
+      window.addEventListener('online', () => {
+        updateStatusBadge();
+        if (pendingCloudSync) {
+          flushPendingCloudSync(true);
+        } else {
+          showToast("Conexión recuperada.");
+        }
+      });
+
+      window.addEventListener('offline', () => {
+        updateStatusBadge();
+        showToast("Modo sin conexión: cambios guardados en el dispositivo.");
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && navigator.onLine && pendingCloudSync) {
+          flushPendingCloudSync(true);
+        }
+      });
+
+      if (navigator.onLine) {
+        if (pendingCloudSync) {
+          await flushPendingCloudSync(true);
+        } else {
+          const synced = await syncFromFirebase(false);
+          if (!synced && !hasLocal) {
+            await loadFromServerJson(false);
+          }
+        }
+      }
+
+      document.addEventListener('click', (e) => {
+        const menu = document.getElementById('actionMenu');
+        const btn = document.getElementById('menuToggleBtn');
+        if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
+          hideDropdownMenu();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+          const tag = document.activeElement ? document.activeElement.tagName : '';
+          if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
             e.preventDefault();
-            deferredInstallPrompt = e;
-            const installBtn = document.getElementById('btnInstallPWA');
-            if (installBtn) {
-                installBtn.classList.add('animate-pulse', 'bg-cyan-500/30');
-            }
-        });
-
-        window.addEventListener('appinstalled', () => {
-            deferredInstallPrompt = null;
-            showToast('Comparamapas instalado correctamente');
-            if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
-                document.documentElement.requestFullscreen().catch(() => {});
-            }
-        });
-
-        document.getElementById('btnInstallPWA').addEventListener('click', async () => {
-            if (deferredInstallPrompt) {
-                deferredInstallPrompt.prompt();
-                const choice = await deferredInstallPrompt.userChoice;
-                if (choice.outcome === 'accepted') {
-                    deferredInstallPrompt = null;
-                }
-            } else {
-                if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-                    document.documentElement.requestFullscreen().catch(() => {});
-                }
-                showToast('En Chrome: Menú (⋮) → "Guardar y compartir" → "Instalar Comparamapas"');
-            }
-        });
-
-        if (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches) {
-            document.addEventListener('pointerdown', () => {
-                if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-                    document.documentElement.requestFullscreen().catch(() => {});
-                }
-            }, { once: true });
+            undoLastAction();
+          }
         }
+      });
+    });
 
-        /**************************************************************************
-         * SISTEMA DE TOOLTIPS (HOVER Y PULSACIÓN LARGA EN MÓVIL / TÁCTIL)
-         **************************************************************************/
-        const customTooltipEl = document.getElementById('customTooltip');
-        let tooltipPressTimer = null;
-
-        function showButtonTooltip(targetEl) {
-            const text = targetEl.getAttribute('data-tooltip');
-            if (!text) return;
-            customTooltipEl.textContent = text;
-            customTooltipEl.classList.remove('opacity-0');
-            customTooltipEl.classList.add('opacity-100');
-
-            const rect = targetEl.getBoundingClientRect();
-            const ttRect = customTooltipEl.getBoundingClientRect();
-            let left = rect.left + rect.width / 2 - ttRect.width / 2;
-            left = Math.max(8, Math.min(window.innerWidth - ttRect.width - 8, left));
-
-            let top = rect.bottom + 8;
-            if (top + ttRect.height > window.innerHeight - 8) {
-                top = rect.top - ttRect.height - 8;
-            }
-            customTooltipEl.style.left = `${left}px`;
-            customTooltipEl.style.top = `${top}px`;
+    function loadInitialData() {
+      const stored = localStorage.getItem(LOCAL_DATA_STORAGE_KEY);
+      if (stored) {
+        try {
+          const normalized = normalizeAppData(JSON.parse(stored));
+          if (normalized) {
+            appData = normalized;
+            return true;
+          }
+        } catch (e) {
+          appData = null;
         }
+      }
+      appData = getDefaultAppData();
+      return false;
+    }
 
-        function hideButtonTooltip() {
-            clearTimeout(tooltipPressTimer);
-            customTooltipEl.classList.remove('opacity-100');
-            customTooltipEl.classList.add('opacity-0');
+    function applyLoadedData() {
+      currentBandKey = (appData.activeBand && appData.bands[appData.activeBand]) ? appData.activeBand : "april_crew";
+      appData.activeBand = currentBandKey;
+      document.getElementById('bandSelect').value = currentBandKey;
+      renderBandVisuals();
+      populateSetlistDropdown();
+      renderTrackList();
+      updateMetrics();
+      updateUndoButton();
+    }
+
+    function pushUndoState() {
+      if (!appData) return;
+      undoStack.push(JSON.stringify(appData));
+      if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
+      updateUndoButton();
+    }
+
+    function undoLastAction() {
+      if (undoStack.length === 0) return;
+      const previousJson = undoStack.pop();
+      try {
+        appData = JSON.parse(previousJson);
+        renamingSetlistId = null;
+        applyLoadedData();
+        if (!document.getElementById('setlistsModal').classList.contains('hidden')) {
+          renderModalSetlists();
         }
+        markAsModified();
+        showToast("Último cambio deshecho");
+      } catch (e) {
+        console.error("Error al deshacer:", e);
+      }
+      updateUndoButton();
+    }
 
-        document.querySelectorAll('.has-tooltip').forEach(el => {
-            el.addEventListener('mouseenter', () => showButtonTooltip(el));
-            el.addEventListener('mouseleave', hideButtonTooltip);
-            el.addEventListener('touchstart', () => {
-                clearTimeout(tooltipPressTimer);
-                tooltipPressTimer = setTimeout(() => showButtonTooltip(el), 420);
-            }, { passive: true });
-            el.addEventListener('touchend', () => {
-                setTimeout(hideButtonTooltip, 1100);
-            });
-            el.addEventListener('touchcancel', hideButtonTooltip);
-        });
+    function updateUndoButton() {
+      const btn = document.getElementById('undoBtn');
+      if (!btn) return;
+      btn.disabled = undoStack.length === 0;
+      btn.title = undoStack.length > 0
+        ? `Deshacer último cambio (${undoStack.length} disponibles)`
+        : "Nada que deshacer";
+    }
 
-        /**************************************************************************
-         * CONFIGURACIÓN INICIAL Y ESTADO DE COMPARAMAPAS
-         **************************************************************************/
-        const INITIAL_CENTER = [40.3280, -3.7645]; // Leganés / Madrid
-        const INITIAL_ZOOM = 13.5;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      banner.textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(banner._timer);
+      banner._timer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 2800);
+    }
 
-        const isMobileOrPortrait = () => window.innerHeight > window.innerWidth || window.innerWidth < 768;
+    function openHelpModal() {
+      document.getElementById('helpModal').classList.remove('hidden');
+    }
 
-        const state = {
-            baseZoom: INITIAL_ZOOM,
-            syncZoom: true,
-            syncPan: false,
-            syncBearing: false,
-            splitDirection: isMobileOrPortrait() ? 'horizontal' : 'vertical',
-            cleanMode: { 1: true, 2: true },
-            isMeasuring: false,
-            measurePoints1: [],
-            measurePoints2: [],
-            overlayActive: false,
-            overlaySwapped: false,
-            overlayOpacity: 55,
-            isProgrammaticMove: false,
-            map1LayerType: 'streets',
-            map2LayerType: 'hybrid',
-            map1Proj: 'mercator',
-            map2Proj: 'true_size',
-            map1Bearing: 0,
-            map2Bearing: 0,
-            lastCenter1: { lat: INITIAL_CENTER[0], lng: INITIAL_CENTER[1] },
-            lastCenter2: { lat: INITIAL_CENTER[0], lng: INITIAL_CENTER[1] },
-            lastSearchResults: { 1: [], 2: [] }
+    function closeHelpModal() {
+      document.getElementById('helpModal').classList.add('hidden');
+    }
+
+    async function loadFromServerJson(notify = false) {
+      try {
+        const res = await fetch('./setlists.json?_t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('No disponible');
+        const normalized = normalizeAppData(await res.json());
+        if (normalized) {
+          if (notify) pushUndoState();
+          appData = normalized;
+          persistLocalImmediately();
+          applyLoadedData();
+          isModified = false;
+          updateStatusBadge();
+          if (notify) showToast("Cargado desde ./setlists.json");
+          return true;
+        }
+      } catch (err) {
+        if (notify) showToast("No se encontró ./setlists.json en la carpeta de la web.");
+      }
+      return false;
+    }
+
+    function downloadMasterJson() {
+      hideDropdownMenu();
+      const jsonStr = JSON.stringify(appData, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'setlists.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Descargado setlists.json (copia de seguridad)");
+    }
+
+    function triggerJsonImport() {
+      hideDropdownMenu();
+      document.getElementById('jsonFileInput').value = '';
+      document.getElementById('jsonFileInput').click();
+    }
+
+    function handleJsonFileSelected(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const normalized = normalizeAppData(JSON.parse(event.target.result));
+          if (!normalized) {
+            alert("El archivo JSON no tiene el formato válido de SetlistManager.");
+            return;
+          }
+          pushUndoState();
+          appData = normalized;
+          applyLoadedData();
+          markAsModified();
+          showToast("Repertorios importados desde JSON. Pulsa Guardar para subir a Firebase.");
+        } catch (err) {
+          alert("Error al leer el archivo JSON.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function renderBandVisuals() {
+      const bInfo = BAND_DATA[currentBandKey];
+      const logoUrl = bInfo ? bInfo.logo : LOGO_APRIL_CREW_SVG;
+      document.getElementById('bandAvatar').style.backgroundImage = `url("${logoUrl}")`;
+      document.getElementById('bgWatermark').style.backgroundImage = `url("${logoUrl}")`;
+    }
+
+    function changeBand(bandKey) {
+      if (!BAND_DATA[bandKey] || bandKey === currentBandKey) return;
+      pushUndoState();
+      currentBandKey = bandKey;
+      appData.activeBand = bandKey;
+      renderBandVisuals();
+      populateSetlistDropdown();
+      renderTrackList();
+      updateMetrics();
+      markAsModified();
+    }
+
+    function getActiveTracks() {
+      const bandObj = appData.bands[currentBandKey];
+      if (!bandObj || !bandObj.setlists[bandObj.activeSetlistId]) return [];
+      return bandObj.setlists[bandObj.activeSetlistId].tracks;
+    }
+
+    function setActiveTracks(newTracks) {
+      const bandObj = appData.bands[currentBandKey];
+      if (bandObj && bandObj.setlists[bandObj.activeSetlistId]) {
+        bandObj.setlists[bandObj.activeSetlistId].tracks = newTracks;
+        markAsModified();
+      }
+    }
+
+    function markAsModified() {
+      isModified = true;
+      persistLocalImmediately();
+      setPendingCloudSync(true);
+      updateStatusBadge();
+    }
+
+    function setSyncingStatus(label) {
+      const badge = document.getElementById('saveStatusBadge');
+      badge.textContent = label;
+      badge.className = "sync-badge syncing";
+    }
+
+    function updateStatusBadge() {
+      const badge = document.getElementById('saveStatusBadge');
+      if (!badge) return;
+      const online = navigator.onLine;
+
+      if (!online && pendingCloudSync) {
+        badge.textContent = "Local (Sin red)";
+        badge.className = "sync-badge pending";
+      } else if (!online) {
+        badge.textContent = "Offline";
+        badge.className = "sync-badge offline";
+      } else if (pendingCloudSync || isModified) {
+        badge.textContent = "Pendiente nube";
+        badge.className = "sync-badge pending";
+      } else {
+        badge.textContent = "Sincronizado";
+        badge.className = "sync-badge";
+      }
+    }
+
+    async function saveManual() {
+      if (!persistLocalImmediately()) {
+        alert("Error al guardar en el almacenamiento local.");
+        return;
+      }
+      if (!navigator.onLine) {
+        setPendingCloudSync(true);
+        updateStatusBadge();
+        showToast("Guardado en el dispositivo (offline). Se subirá a Firebase al volver Internet.");
+        return;
+      }
+      const ok = await pushToFirebase();
+      if (ok) {
+        isModified = false;
+        setPendingCloudSync(false);
+        updateStatusBadge();
+        showToast("Guardado en Firebase para toda la banda.");
+      } else {
+        setPendingCloudSync(true);
+        updateStatusBadge();
+        showToast("Guardado en local. Se reintentará subir a Firebase.");
+      }
+    }
+
+    function populateSetlistDropdown() {
+      const select = document.getElementById('setlistSelect');
+      select.innerHTML = '';
+      const bandObj = appData.bands[currentBandKey];
+      if (!bandObj) return;
+      Object.keys(bandObj.setlists).forEach(id => {
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = bandObj.setlists[id].name;
+        if (id === bandObj.activeSetlistId) opt.selected = true;
+        select.appendChild(opt);
+      });
+    }
+
+    function switchSetlist(setlistId) {
+      const bandObj = appData.bands[currentBandKey];
+      if (bandObj && bandObj.setlists[setlistId] && bandObj.activeSetlistId !== setlistId) {
+        pushUndoState();
+        bandObj.activeSetlistId = setlistId;
+        renderTrackList();
+        updateMetrics();
+        markAsModified();
+      }
+    }
+
+    function renderTrackList() {
+      const container = document.getElementById('trackListContainer');
+      const emptyNotice = document.getElementById('emptyListNotice');
+      container.innerHTML = '';
+
+      const tracks = getActiveTracks();
+      if (!tracks || tracks.length === 0) {
+        emptyNotice.classList.remove('hidden');
+        return;
+      }
+      emptyNotice.classList.add('hidden');
+
+      tracks.forEach((track, index) => {
+        const row = document.createElement('div');
+        row.className = "track-item" + (track.checked ? "" : " unchecked");
+        row.dataset.id = track.id;
+        row.dataset.index = index;
+
+        const hasComments = track.comments && track.comments.trim().length > 0;
+        const commentsHtml = hasComments
+          ? `<div class="track-comments-box">
+               <div class="track-comments-label">Comentarios</div>
+               <div class="track-comments-text">${escapeHtml(track.comments)}</div>
+             </div>`
+          : "";
+
+        row.innerHTML = `
+          <div class="track-left">
+            <button class="drag-handle no-print" title="Arrastrar para mover">
+              <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 10.001 4.001A2 2 0 007 2zm0 6a2 2 0 10.001 4.001A2 2 0 007 8zm0 6a2 2 0 10.001 4.001A2 2 0 007 14zm6-12a2 2 0 10.001 4.001A2 2 0 0013 2zm0 6a2 2 0 10.001 4.001A2 2 0 0013 8zm0 6a2 2 0 10.001 4.001A2 2 0 0013 14z"/></svg>
+            </button>
+            <span class="track-num">${index + 1}</span>
+            <input type="checkbox" class="track-checkbox no-print" ${track.checked ? 'checked' : ''} onchange="toggleTrackChecked(${track.id})">
+          </div>
+
+          <div class="track-body" onclick="toggleTrackChecked(${track.id})">
+            <div class="track-title">${escapeHtml(track.title)}</div>
+            <div class="track-meta">
+              <span class="duration-pill">${formatDuration(track.duration)}</span>
+              <span class="track-artist">${escapeHtml(track.artist || 'Sin artista')}</span>
+            </div>
+            ${commentsHtml}
+          </div>
+
+          <div class="track-actions no-print">
+            <button class="icon-action-btn" onclick="event.stopPropagation(); openEditModal(${track.id})" title="Editar tema y comentarios">
+              <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+            </button>
+            <button class="icon-action-btn delete" onclick="event.stopPropagation(); deleteTrack(${track.id})" title="Eliminar tema">
+              <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+        `;
+
+        setupDragEvents(row);
+        container.appendChild(row);
+      });
+    }
+
+    let draggedRow = null;
+    let dragIndex = -1;
+
+    function setupDragEvents(row) {
+      const handle = row.querySelector('.drag-handle');
+      handle.addEventListener('pointerdown', (e) => {
+        draggedRow = row;
+        dragIndex = parseInt(row.dataset.index, 10);
+        row.classList.add('drag-ghost');
+        handle.setPointerCapture(e.pointerId);
+
+        const onPointerMove = (moveEvent) => {
+          if (!draggedRow) return;
+          const target = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY);
+          const targetRow = target ? target.closest('.track-item') : null;
+          document.querySelectorAll('.track-item').forEach(el => el.classList.remove('drag-target-indicator'));
+          if (targetRow && targetRow !== draggedRow) {
+            targetRow.classList.add('drag-target-indicator');
+          }
         };
 
-        /**************************************************************************
-         * CONSULTA DE ALTITUD SOBRE EL NIVEL DEL MAR (m s.n.m.) EN EL PUNTO CENTRAL
-         **************************************************************************/
-        const elevationCache = new Map();
-        const elevationTimers = { 1: null, 2: null };
+        const onPointerUp = (upEvent) => {
+          handle.releasePointerCapture(upEvent.pointerId);
+          handle.removeEventListener('pointermove', onPointerMove);
+          handle.removeEventListener('pointerup', onPointerUp);
 
-        function scheduleElevationFetch(mapNum, lat, lng) {
-            clearTimeout(elevationTimers[mapNum]);
-            elevationTimers[mapNum] = setTimeout(() => {
-                fetchCenterElevation(mapNum, lat, lng);
-            }, 320);
+          if (!draggedRow) return;
+          draggedRow.classList.remove('drag-ghost');
+          document.querySelectorAll('.track-item').forEach(el => el.classList.remove('drag-target-indicator'));
+
+          const target = document.elementFromPoint(upEvent.clientX, upEvent.clientY);
+          const targetRow = target ? target.closest('.track-item') : null;
+          if (targetRow && targetRow !== draggedRow) {
+            const targetIndex = parseInt(targetRow.dataset.index, 10);
+            reorderTracks(dragIndex, targetIndex);
+          }
+          draggedRow = null;
+          dragIndex = -1;
+        };
+
+        handle.addEventListener('pointermove', onPointerMove);
+        handle.addEventListener('pointerup', onPointerUp);
+      });
+    }
+
+    function reorderTracks(fromIndex, toIndex) {
+      if (fromIndex === toIndex) return;
+      pushUndoState();
+      const tracks = [...getActiveTracks()];
+      const [movedItem] = tracks.splice(fromIndex, 1);
+      tracks.splice(toIndex, 0, movedItem);
+      setActiveTracks(tracks);
+      renderTrackList();
+    }
+
+    function toggleTrackChecked(id) {
+      const tracks = getActiveTracks();
+      const track = tracks.find(t => t.id === id);
+      if (track) {
+        pushUndoState();
+        track.checked = !track.checked;
+        markAsModified();
+        renderTrackList();
+        updateMetrics();
+      }
+    }
+
+    function toggleSelectAll(selectAll) {
+      const tracks = getActiveTracks();
+      if (!tracks.length) return;
+      pushUndoState();
+      tracks.forEach(t => t.checked = selectAll);
+      markAsModified();
+      renderTrackList();
+      updateMetrics();
+    }
+
+    function updateMetrics() {
+      const tracks = getActiveTracks();
+      let totalSec = 0;
+      let checkedSec = 0;
+      let checkedCount = 0;
+
+      tracks.forEach(t => {
+        const sec = parseInt(t.duration, 10) || 0;
+        totalSec += sec;
+        if (t.checked) {
+          checkedSec += sec;
+          checkedCount++;
         }
+      });
 
-        async function fetchCenterElevation(mapNum, lat, lng) {
-            const elBadge = document.getElementById(`elevMap${mapNum}`);
-            if (!elBadge) return;
+      document.getElementById('checkedTimeDisplay').textContent = formatDuration(checkedSec);
+      document.getElementById('checkedCountDisplay').textContent = `${checkedCount} de ${tracks.length} temas`;
+      document.getElementById('totalTimeDisplay').textContent = formatDuration(totalSec);
+      document.getElementById('totalCountDisplay').textContent = `${tracks.length} temas en lista`;
+    }
 
-            const cacheKey = `${lat.toFixed(4)},${lng.toFixed(4)}`;
-            if (elevationCache.has(cacheKey)) {
-                elBadge.textContent = `${elevationCache.get(cacheKey)} m`;
-                return;
-            }
+    function formatDuration(totalSeconds) {
+      const sec = Math.max(0, parseInt(totalSeconds, 10) || 0);
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      const h = Math.floor(m / 60);
+      const remM = m % 60;
+      if (h > 0) return `${h}h ${remM < 10 ? '0' : ''}${remM}m`;
+      return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+    }
 
-            try {
-                const url = `https://api.open-meteo.com/v1/elevation?latitude=${lat.toFixed(5)}&longitude=${lng.toFixed(5)}`;
-                const res = await fetch(url);
-                if (!res.ok) return;
-                const data = await res.json();
-                if (data && Array.isArray(data.elevation) && data.elevation.length > 0) {
-                    const meters = Math.round(data.elevation[0]);
-                    elevationCache.set(cacheKey, meters);
-                    elBadge.textContent = `${meters.toLocaleString('es-ES')} m`;
-                }
-            } catch (e) {}
-        }
+    function parseDurationString(str) {
+      if (!str) return 0;
+      const trimmed = str.trim();
+      if (/^\d+$/.test(trimmed)) return parseInt(trimmed, 10);
+      const parts = trimmed.split(':');
+      if (parts.length === 2) return (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+      if (parts.length === 3) return (parseInt(parts[0], 10) || 0) * 3600 + (parseInt(parts[1], 10) || 0) * 60 + (parseInt(parts[2], 10) || 0);
+      return 0;
+    }
 
-        /**************************************************************************
-         * FUNCIONES DE ESCALA REAL, PROYECCIÓN Y CREACIÓN DE MAPAS
-         **************************************************************************/
-        function computeEffectiveMapZoom(baseZoom, projKey, lat) {
-            if (projKey === 'true_size' || projKey === 'gall_peters') {
-                const rad = Math.max(-84, Math.min(84, lat)) * Math.PI / 180;
-                const cosLat = Math.max(0.12, Math.cos(rad));
-                return baseZoom + Math.log2(cosLat);
-            }
-            return baseZoom;
-        }
+    function toggleDropdownMenu(e) {
+      e.stopPropagation();
+      document.getElementById('actionMenu').classList.toggle('hidden');
+    }
 
-        function computeBaseZoomFromEffective(effectiveZoom, projKey, lat) {
-            if (projKey === 'true_size' || projKey === 'gall_peters') {
-                const rad = Math.max(-84, Math.min(84, lat)) * Math.PI / 180;
-                const cosLat = Math.max(0.12, Math.cos(rad));
-                return effectiveZoom - Math.log2(cosLat);
-            }
-            return effectiveZoom;
-        }
+    function hideDropdownMenu() {
+      document.getElementById('actionMenu').classList.add('hidden');
+    }
 
-        function applyGallPetersAspectTransform(mapNum) {
-            const projKey = mapNum === 1 ? state.map1Proj : state.map2Proj;
-            const targetMap = mapNum === 1 ? map1 : map2;
-            const mapEl = document.getElementById(`map${mapNum}`);
-            if (!mapEl) return;
+    // IMPORTACIÓN Y EXPORTACIÓN TXT (CON SOPORTE PARA // COMENTARIOS)
+    function triggerTxtImport() {
+      hideDropdownMenu();
+      document.getElementById('txtFileInput').value = '';
+      document.getElementById('txtFileInput').click();
+    }
 
-            if (projKey === 'gall_peters') {
-                const lat = targetMap.getCenter().lat;
-                const rad = Math.max(-80, Math.min(80, lat)) * Math.PI / 180;
-                const scaleY = Math.max(0.45, Math.min(1.35, Math.cos(rad) * 1.15));
-                mapEl.style.transform = `scale(1, ${scaleY.toFixed(3)})`;
-            } else {
-                mapEl.style.transform = 'scale(1, 1)';
-            }
-        }
+    function handleTxtFilesSelected(e) {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
 
-        function updateScaleBadges() {
-            [1, 2].forEach(num => {
-                const m = num === 1 ? map1 : map2;
-                const proj = num === 1 ? state.map1Proj : state.map2Proj;
-                const badge = document.getElementById(`scaleBadgeMap${num}`);
-                if (!badge || !m) return;
+      pushUndoState();
+      const bandObj = appData.bands[currentBandKey];
 
-                const lat = m.getCenter().lat;
-                const rad = Math.max(-84, Math.min(84, lat)) * Math.PI / 180;
-                const mercatorExpansion = (1 / Math.max(0.12, Math.cos(rad))).toFixed(2);
-
-                if (proj === 'mercator') {
-                    badge.textContent = `Mercator ×${mercatorExpansion}`;
-                } else if (proj === 'true_size') {
-                    badge.textContent = 'Escala Real 1:1';
-                } else {
-                    badge.textContent = 'Gall-Peters';
-                }
-            });
-        }
-
-        function createGoogleTileLayer(layerType) {
-            const lyrsMap = {
-                streets: 'm',
-                satellite: 's',
-                hybrid: 'y',
-                terrain: 'p'
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const parsedTracks = parseSetlistText(event.target.result);
+          if (parsedTracks.length > 0) {
+            const listKey = 'list_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+            const listName = file.name.replace(/\.[^/.]+$/, "");
+            bandObj.setlists[listKey] = {
+              name: listName,
+              tracks: parsedTracks
             };
-            const lyrCode = lyrsMap[layerType] || 'm';
-            return L.tileLayer(`https://mt1.google.com/vt/lyrs=${lyrCode}&x={x}&y={y}&z={z}&hl=es`, {
-                maxZoom: 21,
-                attribution: '&copy; Google Maps'
-            });
+            bandObj.activeSetlistId = listKey;
+            populateSetlistDropdown();
+            renderTrackList();
+            updateMetrics();
+            markAsModified();
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    function parseSetlistText(text) {
+      const lines = text.split(/\r?\n/);
+      const tracks = [];
+      let nextId = Date.now();
+
+      lines.forEach(rawLine => {
+        let line = rawLine.trim();
+        if (!line) return;
+        line = line.replace(/^\d+[\.\-\)]\s*/, '');
+
+        let comments = "";
+        const commentIdx = line.indexOf("//");
+        if (commentIdx !== -1) {
+          comments = line.slice(commentIdx + 2).trim();
+          line = line.slice(0, commentIdx).trim();
         }
 
-        const map1 = L.map('map1', {
-            center: INITIAL_CENTER,
-            zoom: computeEffectiveMapZoom(INITIAL_ZOOM, state.map1Proj, INITIAL_CENTER[0]),
-            zoomSnap: 0,
-            zoomDelta: 0.5,
-            rotate: true,
-            bearing: 0
+        let title = line;
+        let artist = "";
+        let duration = 180;
+
+        const parts = line.split('-').map(p => p.trim());
+        if (parts.length >= 3) {
+          title = parts[0];
+          artist = parts[1];
+          duration = parseDurationString(parts[2]);
+        } else if (parts.length === 2) {
+          title = parts[0];
+          if (/[:\d]+/.test(parts[1])) {
+            duration = parseDurationString(parts[1]);
+          } else {
+            artist = parts[1];
+          }
+        }
+
+        tracks.push({
+          id: nextId++,
+          title: title || "Tema sin título",
+          artist: artist,
+          duration: duration || 180,
+          checked: true,
+          comments: comments
         });
+      });
+      return tracks;
+    }
 
-        const map2 = L.map('map2', {
-            center: INITIAL_CENTER,
-            zoom: computeEffectiveMapZoom(INITIAL_ZOOM, state.map2Proj, INITIAL_CENTER[0]),
-            zoomSnap: 0,
-            zoomDelta: 0.5,
-            rotate: true,
-            bearing: 0
+    function exportTxt() {
+      hideDropdownMenu();
+      const bandObj = appData.bands[currentBandKey];
+      const activeList = bandObj.setlists[bandObj.activeSetlistId];
+      if (!activeList || !activeList.tracks.length) {
+        alert("El repertorio actual está vacío.");
+        return;
+      }
+
+      const bandName = BAND_DATA[currentBandKey]?.name || "Banda";
+      let txtContent = "";
+      activeList.tracks.forEach(t => {
+        const m = Math.floor(t.duration / 60);
+        const s = t.duration % 60;
+        const durStr = `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+        let line = `${t.title} - ${t.artist || bandName} - ${durStr}`;
+        if (t.comments && t.comments.trim()) {
+          line += ` // ${t.comments.trim().replace(/\r?\n/g, ' | ')}`;
+        }
+        txtContent += line + "\n";
+      });
+
+      const blob = new Blob([txtContent], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${activeList.name.replace(/\s+/g, '_')}_setlist.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // GESTIÓN DE REPERTORIOS
+    function openSetlistsModal() {
+      hideDropdownMenu();
+      renamingSetlistId = null;
+      renderModalSetlists();
+      document.getElementById('setlistsModal').classList.remove('hidden');
+    }
+
+    function closeSetlistsModal() {
+      renamingSetlistId = null;
+      document.getElementById('setlistsModal').classList.add('hidden');
+    }
+
+    function startRenameSetlist(id) {
+      renamingSetlistId = id;
+      renderModalSetlists();
+      setTimeout(() => {
+        const inp = document.getElementById(`renameInput_${id}`);
+        if (inp) { inp.focus(); inp.select(); }
+      }, 20);
+    }
+
+    function cancelRenameSetlist() {
+      renamingSetlistId = null;
+      renderModalSetlists();
+    }
+
+    function confirmRenameSetlist(id) {
+      const inp = document.getElementById(`renameInput_${id}`);
+      if (!inp) return;
+      const newName = inp.value.trim();
+      if (!newName) return;
+
+      const bandObj = appData.bands[currentBandKey];
+      if (bandObj && bandObj.setlists[id] && bandObj.setlists[id].name !== newName) {
+        pushUndoState();
+        bandObj.setlists[id].name = newName;
+        populateSetlistDropdown();
+        markAsModified();
+      }
+      renamingSetlistId = null;
+      renderModalSetlists();
+    }
+
+    function renderModalSetlists() {
+      const container = document.getElementById('modalSetlistItems');
+      container.innerHTML = '';
+      const bandObj = appData.bands[currentBandKey];
+
+      Object.keys(bandObj.setlists).forEach(id => {
+        const item = bandObj.setlists[id];
+        const isCurrent = id === bandObj.activeSetlistId;
+        const isRenaming = id === renamingSetlistId;
+
+        const div = document.createElement('div');
+        div.className = "setlist-row-item" + (isCurrent ? " active" : "");
+
+        if (isRenaming) {
+          div.innerHTML = `
+            <input type="text" id="renameInput_${id}" class="form-input" style="padding:5px 8px;" value="${escapeHtml(item.name)}" onkeydown="if(event.key==='Enter') confirmRenameSetlist('${id}'); if(event.key==='Escape') cancelRenameSetlist();">
+            <div style="display:flex; gap:4px; flex-shrink:0;">
+              <button class="btn btn-emerald" onclick="confirmRenameSetlist('${id}')">OK</button>
+              <button class="btn" onclick="cancelRenameSetlist()">Cancelar</button>
+            </div>
+          `;
+        } else {
+          div.innerHTML = `
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:700; color:#f1f5f9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(item.name)}</div>
+              <div style="font-size:11px; color:#94a3b8;">${item.tracks.length} temas</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+              ${!isCurrent ? `<button class="btn" style="padding:4px 8px; font-size:11px;" onclick="activateSetlistFromModal('${id}')">Activar</button>` : '<span style="font-size:11px; color:#34d399; font-weight:700; padding:0 4px;">Activo</span>'}
+              <button class="icon-action-btn" onclick="startRenameSetlist('${id}')" title="Renombrar">&#9998;</button>
+              ${Object.keys(bandObj.setlists).length > 1 ? `<button class="icon-action-btn delete" onclick="deleteSetlist('${id}')" title="Eliminar">&#128465;</button>` : ''}
+            </div>
+          `;
+        }
+        container.appendChild(div);
+      });
+    }
+
+    function activateSetlistFromModal(id) {
+      switchSetlist(id);
+      populateSetlistDropdown();
+      renderModalSetlists();
+    }
+
+    function createSetlist() {
+      const input = document.getElementById('newSetlistNameInput');
+      const name = input.value.trim();
+      if (!name) return;
+
+      pushUndoState();
+      const bandObj = appData.bands[currentBandKey];
+      const newId = 'list_' + Date.now();
+      bandObj.setlists[newId] = { name: name, tracks: [] };
+      bandObj.activeSetlistId = newId;
+
+      input.value = '';
+      populateSetlistDropdown();
+      renderModalSetlists();
+      renderTrackList();
+      updateMetrics();
+      markAsModified();
+    }
+
+    function deleteSetlist(id) {
+      const bandObj = appData.bands[currentBandKey];
+      if (Object.keys(bandObj.setlists).length <= 1) return;
+      if (!confirm("¿Eliminar este repertorio?")) return;
+
+      pushUndoState();
+      delete bandObj.setlists[id];
+      if (bandObj.activeSetlistId === id) {
+        bandObj.activeSetlistId = Object.keys(bandObj.setlists)[0];
+      }
+      populateSetlistDropdown();
+      renderModalSetlists();
+      renderTrackList();
+      updateMetrics();
+      markAsModified();
+    }
+
+    // MODAL AÑADIR / EDITAR CANCIÓN + COMENTARIOS
+    function openAddModal() {
+      document.getElementById('editModalTitle').textContent = "Añadir Nueva Canción";
+      document.getElementById('editTrackId').value = "";
+      document.getElementById('editTitleInput').value = "";
+      document.getElementById('editArtistInput').value = "";
+      document.getElementById('editDurationInput').value = "03:30";
+      document.getElementById('editCommentsInput').value = "";
+      document.getElementById('editModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('editTitleInput').focus(), 30);
+    }
+
+    function openEditModal(id) {
+      const track = getActiveTracks().find(t => t.id === id);
+      if (!track) return;
+      document.getElementById('editModalTitle').textContent = "Editar Canción";
+      document.getElementById('editTrackId').value = track.id;
+      document.getElementById('editTitleInput').value = track.title;
+      document.getElementById('editArtistInput').value = track.artist || "";
+      const m = Math.floor(track.duration / 60);
+      const s = track.duration % 60;
+      document.getElementById('editDurationInput').value = `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+      document.getElementById('editCommentsInput').value = track.comments || "";
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.add('hidden');
+    }
+
+    function saveEditModal() {
+      const id = document.getElementById('editTrackId').value;
+      const title = document.getElementById('editTitleInput').value.trim();
+      const artist = document.getElementById('editArtistInput').value.trim();
+      const durationStr = document.getElementById('editDurationInput').value;
+      const comments = document.getElementById('editCommentsInput').value.trim();
+
+      if (!title) {
+        alert("Escribe un título.");
+        return;
+      }
+
+      pushUndoState();
+      const duration = parseDurationString(durationStr);
+      const tracks = [...getActiveTracks()];
+
+      if (id) {
+        const track = tracks.find(t => t.id === parseInt(id, 10));
+        if (track) {
+          track.title = title;
+          track.artist = artist;
+          track.duration = duration;
+          track.comments = comments;
+        }
+      } else {
+        tracks.push({
+          id: Date.now(),
+          title: title,
+          artist: artist,
+          duration: duration || 180,
+          checked: true,
+          comments: comments
         });
-
-        L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map1);
-        L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map2);
-
-        let activeTileLayer1 = createGoogleTileLayer(state.map1LayerType).addTo(map1);
-        let activeTileLayer2 = createGoogleTileLayer(state.map2LayerType).addTo(map2);
-
-        const measureLayerGroup1 = L.layerGroup().addTo(map1);
-        const measureLayerGroup2 = L.layerGroup().addTo(map2);
-
-        fetchCenterElevation(1, INITIAL_CENTER[0], INITIAL_CENTER[1]);
-        fetchCenterElevation(2, INITIAL_CENTER[0], INITIAL_CENTER[1]);
-
-        /**************************************************************************
-         * MINI MAPAS DE SUPERPOSICIÓN (ARRASTRABLE Y REDIMENSIONABLE)
-         **************************************************************************/
-        const overlayMap1 = L.map('overlayMap1', {
-            center: INITIAL_CENTER,
-            zoom: computeEffectiveMapZoom(INITIAL_ZOOM, state.map1Proj, INITIAL_CENTER[0]),
-            zoomControl: false,
-            attributionControl: false,
-            dragging: false,
-            scrollWheelZoom: false,
-            doubleClickZoom: false,
-            boxZoom: false,
-            keyboard: false,
-            zoomSnap: 0,
-            rotate: true,
-            bearing: 0
-        });
-
-        const overlayMap2 = L.map('overlayMap2', {
-            center: INITIAL_CENTER,
-            zoom: computeEffectiveMapZoom(INITIAL_ZOOM, state.map2Proj, INITIAL_CENTER[0]),
-            zoomControl: false,
-            attributionControl: false,
-            dragging: false,
-            scrollWheelZoom: false,
-            doubleClickZoom: false,
-            boxZoom: false,
-            keyboard: false,
-            zoomSnap: 0,
-            rotate: true,
-            bearing: 0
-        });
-
-        let overlayTileLayer1 = createGoogleTileLayer(state.map1LayerType).addTo(overlayMap1);
-        let overlayTileLayer2 = createGoogleTileLayer(state.map2LayerType).addTo(overlayMap2);
-
-        function syncOverlayMaps() {
-            if (!state.overlayActive) return;
-
-            const c1 = map1.getCenter();
-            const z1 = map1.getZoom();
-            overlayMap1.setView(c1, z1, { animate: false });
-            if (typeof overlayMap1.setBearing === 'function') {
-                overlayMap1.setBearing(state.map1Bearing);
-            }
-
-            const c2 = map2.getCenter();
-            const z2 = map2.getZoom();
-            overlayMap2.setView(c2, z2, { animate: false });
-            if (typeof overlayMap2.setBearing === 'function') {
-                overlayMap2.setBearing(state.map2Bearing);
-            }
-
-            const el1 = document.getElementById('overlayMap1');
-            const el2 = document.getElementById('overlayMap2');
-            if (el1) el1.style.transform = document.getElementById('map1').style.transform || 'scale(1, 1)';
-            if (el2) el2.style.transform = document.getElementById('map2').style.transform || 'scale(1, 1)';
-        }
-
-        function updateOverlayLayerStackAndOpacity() {
-            const el1 = document.getElementById('overlayMap1');
-            const el2 = document.getElementById('overlayMap2');
-            const orderBadge = document.getElementById('overlayOrderBadge');
-            const tagBase = document.getElementById('overlayTagBase');
-            const tagTop = document.getElementById('overlayTagTop');
-            const op = state.overlayOpacity / 100;
-
-            if (!state.overlaySwapped) {
-                el1.style.zIndex = '10';
-                el1.style.opacity = '1';
-                el2.style.zIndex = '20';
-                el2.style.opacity = String(op);
-                orderBadge.textContent = 'M2 sobre M1';
-                tagBase.textContent = 'Base: Mapa 1';
-                tagBase.className = 'px-1.5 py-0.5 rounded bg-blue-950/85 border border-blue-500/40 text-[9px] font-semibold text-blue-200';
-                tagTop.textContent = 'Superior: Mapa 2';
-                tagTop.className = 'px-1.5 py-0.5 rounded bg-emerald-950/85 border border-emerald-500/40 text-[9px] font-semibold text-emerald-200';
-            } else {
-                el2.style.zIndex = '10';
-                el2.style.opacity = '1';
-                el1.style.zIndex = '20';
-                el1.style.opacity = String(op);
-                orderBadge.textContent = 'M1 sobre M2';
-                tagBase.textContent = 'Base: Mapa 2';
-                tagBase.className = 'px-1.5 py-0.5 rounded bg-emerald-950/85 border border-emerald-500/40 text-[9px] font-semibold text-emerald-200';
-                tagTop.textContent = 'Superior: Mapa 1';
-                tagTop.className = 'px-1.5 py-0.5 rounded bg-blue-950/85 border border-blue-500/40 text-[9px] font-semibold text-blue-200';
-            }
-        }
-
-        function toggleOverlayWindow(forceState) {
-            state.overlayActive = typeof forceState === 'boolean' ? forceState : !state.overlayActive;
-            const win = document.getElementById('overlayMiniWindow');
-            const btn = document.getElementById('btnToggleOverlayWindow');
-            const dot = document.getElementById('dotOverlayActive');
-
-            if (state.overlayActive) {
-                win.classList.remove('hidden');
-                const initW = Math.min(430, window.innerWidth - 20);
-                const initH = Math.min(265, window.innerHeight - 90);
-                win.style.width = `${initW}px`;
-                win.style.height = `${initH}px`;
-                if (!win.dataset.moved) {
-                    win.style.left = `${Math.max(10, (window.innerWidth - initW) / 2)}px`;
-                    win.style.top = `${Math.max(56, window.innerHeight - initH - 32)}px`;
-                    win.style.bottom = 'auto';
-                }
-
-                btn.className = 'has-tooltip relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all border bg-cyan-500/20 border-cyan-400/60 text-cyan-200 shadow-sm';
-                dot.className = 'absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[#00E5FF] shadow-[0_0_6px_#00E5FF]';
-                updateOverlayLayerStackAndOpacity();
-                setTimeout(() => {
-                    overlayMap1.invalidateSize();
-                    overlayMap2.invalidateSize();
-                    syncOverlayMaps();
-                }, 40);
-                showToast('Arrastra desde la barra superior para mover o desde la esquina para redimensionar');
-            } else {
-                win.classList.add('hidden');
-                btn.className = 'has-tooltip relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all border bg-slate-800/90 border-slate-700 text-cyan-300 hover:border-cyan-500/50';
-                dot.className = 'absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-slate-600';
-            }
-        }
-
-        (function setupOverlayWindowDragAndResize() {
-            const win = document.getElementById('overlayMiniWindow');
-            const dragHandle = document.getElementById('overlayDragHandle');
-            const resizeHandle = document.getElementById('overlayResizeHandle');
-
-            let isDragging = false;
-            let isResizing = false;
-            let startX = 0, startY = 0;
-            let startLeft = 0, startTop = 0;
-            let startW = 0, startH = 0;
-
-            function getClientXY(e) {
-                if (e.touches && e.touches.length > 0) {
-                    return { x: e.touches[0].clientX, y: e.touches[0].clientY };
-                }
-                return { x: e.clientX, y: e.clientY };
-            }
-
-            function onDragStart(e) {
-                if (e.target.closest('button')) return;
-                isDragging = true;
-                win.dataset.moved = 'true';
-                const pt = getClientXY(e);
-                const rect = win.getBoundingClientRect();
-                startX = pt.x;
-                startY = pt.y;
-                startLeft = rect.left;
-                startTop = rect.top;
-                win.style.bottom = 'auto';
-                win.style.right = 'auto';
-                win.style.left = `${startLeft}px`;
-                win.style.top = `${startTop}px`;
-                e.preventDefault();
-            }
-
-            function onResizeStart(e) {
-                isResizing = true;
-                win.dataset.moved = 'true';
-                const pt = getClientXY(e);
-                const rect = win.getBoundingClientRect();
-                startX = pt.x;
-                startY = pt.y;
-                startW = rect.width;
-                startH = rect.height;
-                win.style.bottom = 'auto';
-                win.style.right = 'auto';
-                win.style.left = `${rect.left}px`;
-                win.style.top = `${rect.top}px`;
-                e.preventDefault();
-                e.stopPropagation();
-            }
-
-            function onPointerMove(e) {
-                if (!isDragging && !isResizing) return;
-                const pt = getClientXY(e);
-                if (isDragging) {
-                    const rect = win.getBoundingClientRect();
-                    const newLeft = Math.max(4, Math.min(window.innerWidth - rect.width - 4, startLeft + (pt.x - startX)));
-                    const newTop = Math.max(50, Math.min(window.innerHeight - rect.height - 4, startTop + (pt.y - startY)));
-                    win.style.left = `${newLeft}px`;
-                    win.style.top = `${newTop}px`;
-                } else if (isResizing) {
-                    const rect = win.getBoundingClientRect();
-                    const maxW = window.innerWidth - rect.left - 6;
-                    const maxH = window.innerHeight - rect.top - 6;
-                    const newW = Math.max(250, Math.min(maxW, startW + (pt.x - startX)));
-                    const newH = Math.max(175, Math.min(maxH, startH + (pt.y - startY)));
-                    win.style.width = `${newW}px`;
-                    win.style.height = `${newH}px`;
-                    overlayMap1.invalidateSize();
-                    overlayMap2.invalidateSize();
-                    syncOverlayMaps();
-                }
-            }
-
-            function onPointerEnd() {
-                if (isDragging || isResizing) {
-                    isDragging = false;
-                    isResizing = false;
-                    overlayMap1.invalidateSize();
-                    overlayMap2.invalidateSize();
-                    syncOverlayMaps();
-                }
-            }
-
-            dragHandle.addEventListener('mousedown', onDragStart);
-            dragHandle.addEventListener('touchstart', onDragStart, { passive: false });
-
-            resizeHandle.addEventListener('mousedown', onResizeStart);
-            resizeHandle.addEventListener('touchstart', onResizeStart, { passive: false });
-
-            window.addEventListener('mousemove', onPointerMove);
-            window.addEventListener('touchmove', onPointerMove, { passive: false });
-            window.addEventListener('mouseup', onPointerEnd);
-            window.addEventListener('touchend', onPointerEnd);
-        })();
-
-        document.getElementById('btnToggleOverlayWindow').addEventListener('click', () => toggleOverlayWindow());
-        document.getElementById('btnCloseOverlayWindow').addEventListener('click', () => toggleOverlayWindow(false));
-
-        document.getElementById('btnSwapOverlayOrder').addEventListener('click', () => {
-            state.overlaySwapped = !state.overlaySwapped;
-            updateOverlayLayerStackAndOpacity();
-        });
-
-        const overlayOpacitySlider = document.getElementById('overlayOpacitySlider');
-        const overlayOpacityValue = document.getElementById('overlayOpacityValue');
-
-        overlayOpacitySlider.addEventListener('input', (e) => {
-            state.overlayOpacity = parseInt(e.target.value, 10);
-            overlayOpacityValue.textContent = `${state.overlayOpacity}%`;
-            updateOverlayLayerStackAndOpacity();
-        });
-
-        document.querySelectorAll('.preset-opacity-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                state.overlayOpacity = parseInt(btn.dataset.opacity, 10);
-                overlayOpacitySlider.value = state.overlayOpacity;
-                overlayOpacityValue.textContent = `${state.overlayOpacity}%`;
-                updateOverlayLayerStackAndOpacity();
-            });
-        });
-
-        let searchMarker1 = null;
-        let searchMarker2 = null;
-
-        updateScaleBadges();
-
-        /**************************************************************************
-         * CAMBIO DE MODO DE ESCALA / PROYECCIÓN
-         **************************************************************************/
-        function setMapProjection(mapNum, projKey) {
-            const targetMap = mapNum === 1 ? map1 : map2;
-            if (mapNum === 1) state.map1Proj = projKey;
-            else state.map2Proj = projKey;
-
-            const selectEl = document.getElementById(`projSelect${mapNum}`);
-            if (selectEl && selectEl.value !== projKey) selectEl.value = projKey;
-
-            state.isProgrammaticMove = true;
-            const c = targetMap.getCenter();
-            const newEffectiveZoom = computeEffectiveMapZoom(state.baseZoom, projKey, c.lat);
-            targetMap.setView(c, newEffectiveZoom, { animate: true });
-            applyGallPetersAspectTransform(mapNum);
-            updateScaleBadges();
-
-            setTimeout(() => {
-                state.isProgrammaticMove = false;
-                syncOverlayMaps();
-            }, 250);
-        }
-
-        document.getElementById('projSelect1').addEventListener('change', (e) => setMapProjection(1, e.target.value));
-        document.getElementById('projSelect2').addEventListener('change', (e) => setMapProjection(2, e.target.value));
-
-        /**************************************************************************
-         * SISTEMA DE ROTACIÓN DE VISTA Y ORIENTACIÓN DEL NORTE
-         **************************************************************************/
-        function normalizeAngle(deg) {
-            return ((Math.round(deg) % 360) + 360) % 360;
-        }
-
-        function getCardinalDirection(deg) {
-            const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
-            return dirs[Math.round(deg / 45) % 8];
-        }
-
-        function applyMapBearing(mapNum, angleDeg, syncOther = true) {
-            const norm = normalizeAngle(angleDeg);
-            const targetMap = mapNum === 1 ? map1 : map2;
-            const otherMap = mapNum === 1 ? map2 : map1;
-            const otherNum = mapNum === 1 ? 2 : 1;
-
-            if (mapNum === 1) state.map1Bearing = norm;
-            else state.map2Bearing = norm;
-
-            if (typeof targetMap.setBearing === 'function') targetMap.setBearing(norm);
-            updateCompassUI(mapNum, norm);
-
-            if (syncOther && state.syncBearing) {
-                if (otherNum === 1) state.map1Bearing = norm;
-                else state.map2Bearing = norm;
-                if (typeof otherMap.setBearing === 'function') otherMap.setBearing(norm);
-                updateCompassUI(otherNum, norm);
-            }
-            syncOverlayMaps();
-        }
-
-        function updateCompassUI(mapNum, angleDeg) {
-            const norm = normalizeAngle(angleDeg);
-            const needle = document.getElementById(`compassNeedle${mapNum}`);
-            const label = document.getElementById(`bearingValue${mapNum}`);
-            const slider = document.getElementById(`bearingSlider${mapNum}`);
-
-            if (needle) needle.style.transform = `rotate(${norm}deg)`;
-            if (label) label.textContent = `${norm}° ${getCardinalDirection(norm)}`;
-            if (slider && document.activeElement !== slider) slider.value = norm;
-        }
-
-        function handleMapRotateEvent(mapNum) {
-            const targetMap = mapNum === 1 ? map1 : map2;
-            const otherMap = mapNum === 1 ? map2 : map1;
-            const otherNum = mapNum === 1 ? 2 : 1;
-
-            if (typeof targetMap.getBearing === 'function') {
-                const b = normalizeAngle(targetMap.getBearing());
-                if (mapNum === 1) state.map1Bearing = b;
-                else state.map2Bearing = b;
-                updateCompassUI(mapNum, b);
-
-                if (state.syncBearing && !state.isProgrammaticMove) {
-                    state.isProgrammaticMove = true;
-                    if (otherNum === 1) state.map1Bearing = b;
-                    else state.map2Bearing = b;
-                    if (typeof otherMap.setBearing === 'function') otherMap.setBearing(b);
-                    updateCompassUI(otherNum, b);
-                    state.isProgrammaticMove = false;
-                }
-            }
-        }
-
-        map1.on('rotate', () => handleMapRotateEvent(1));
-        map2.on('rotate', () => handleMapRotateEvent(2));
-
-        function enableRightClickDragRotation(mapInstance, mapNum) {
-            const container = mapInstance.getContainer();
-            let isRotatingDrag = false;
-            let startX = 0;
-            let startBearing = 0;
-
-            container.addEventListener('contextmenu', (e) => e.preventDefault());
-
-            container.addEventListener('mousedown', (e) => {
-                if (e.button === 2 || (e.button === 0 && e.ctrlKey)) {
-                    isRotatingDrag = true;
-                    startX = e.clientX;
-                    startBearing = mapNum === 1 ? state.map1Bearing : state.map2Bearing;
-                    mapInstance.dragging.disable();
-                    e.preventDefault();
-                }
-            });
-
-            window.addEventListener('mousemove', (e) => {
-                if (!isRotatingDrag) return;
-                const deltaX = e.clientX - startX;
-                applyMapBearing(mapNum, startBearing + deltaX * 0.65, true);
-            });
-
-            window.addEventListener('mouseup', () => {
-                if (isRotatingDrag) {
-                    isRotatingDrag = false;
-                    mapInstance.dragging.enable();
-                }
-            });
-        }
-
-        enableRightClickDragRotation(map1, 1);
-        enableRightClickDragRotation(map2, 2);
-
-        [1, 2].forEach(num => {
-            document.getElementById(`btnResetNorth${num}`).addEventListener('click', () => {
-                applyMapBearing(num, 0, true);
-            });
-            document.getElementById(`btnToggleRotPanel${num}`).addEventListener('click', (e) => {
-                e.stopPropagation();
-                document.getElementById(`rotPanel${num}`).classList.toggle('hidden');
-            });
-            document.getElementById(`bearingSlider${num}`).addEventListener('input', (e) => {
-                applyMapBearing(num, parseFloat(e.target.value), true);
-            });
-        });
-
-        document.querySelectorAll('.quick-rot-btn').forEach(btn => {
-            btn.addEventListener('click', () => applyMapBearing(parseInt(btn.dataset.map, 10), parseFloat(btn.dataset.angle), true));
-        });
-
-        document.querySelectorAll('.delta-rot-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const mapNum = parseInt(btn.dataset.map, 10);
-                const current = mapNum === 1 ? state.map1Bearing : state.map2Bearing;
-                applyMapBearing(mapNum, current + parseFloat(btn.dataset.delta), true);
-            });
-        });
-
-        /**************************************************************************
-         * BUSCADOR DE UBICACIONES INDEPENDIENTE
-         **************************************************************************/
-        function parseCoordinatesQuery(query) {
-            const match = query.trim().match(/^(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)$/);
-            if (!match) return null;
-            const lat = parseFloat(match[1]);
-            const lng = parseFloat(match[2]);
-            if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
-                return { lat, lon: lng, display_name: `Coordenadas (${lat.toFixed(5)}, ${lng.toFixed(5)})` };
-            }
-            return null;
-        }
-
-        function createSearchPinIcon(mapNum) {
-            const colorClass = mapNum === 1
-                ? 'bg-blue-600 border-blue-200 shadow-blue-500/50'
-                : 'bg-emerald-600 border-emerald-200 shadow-emerald-500/50';
-            return L.divIcon({
-                className: 'custom-search-pin',
-                html: `<div class="w-7 h-7 -ml-3.5 -mt-7 rounded-full ${colorClass} border-2 shadow-lg flex items-center justify-center text-white text-xs animate-bounce">
-                        <i class="fa-solid fa-location-dot"></i>
-                       </div>`,
-                iconSize: [28, 28],
-                popupAnchor: [0, -28]
-            });
-        }
-
-        function selectSearchResult(mapNum, item) {
-            const targetMap = mapNum === 1 ? map1 : map2;
-            const otherMap = mapNum === 1 ? map2 : map1;
-            const targetProj = mapNum === 1 ? state.map1Proj : state.map2Proj;
-            const otherProj = mapNum === 1 ? state.map2Proj : state.map1Proj;
-
-            const resultsBox = document.getElementById(`searchResults${mapNum}`);
-            const inputEl = document.getElementById(`searchInput${mapNum}`);
-            const clearBtn = document.getElementById(`btnClearSearch${mapNum}`);
-
-            const lat = parseFloat(item.lat);
-            const lng = parseFloat(item.lon !== undefined ? item.lon : item.lng);
-            if (isNaN(lat) || isNaN(lng)) return;
-
-            const label = item.display_name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-            const shortName = label.split(',')[0];
-
-            resultsBox.classList.add('hidden');
-            inputEl.value = shortName;
-            clearBtn.classList.remove('hidden');
-
-            let desiredBaseZoom = 14.5;
-            if (item.boundingbox && item.boundingbox.length === 4) {
-                const south = parseFloat(item.boundingbox[0]);
-                const north = parseFloat(item.boundingbox[1]);
-                const diff = Math.abs(north - south);
-                if (diff > 15) desiredBaseZoom = 4.5;
-                else if (diff > 5) desiredBaseZoom = 6;
-                else if (diff > 1.5) desiredBaseZoom = 8.5;
-                else if (diff > 0.4) desiredBaseZoom = 11.5;
-                else if (diff > 0.08) desiredBaseZoom = 13.5;
-                else desiredBaseZoom = 15.5;
-            }
-
-            state.baseZoom = desiredBaseZoom;
-            const effectiveTargetZoom = computeEffectiveMapZoom(state.baseZoom, targetProj, lat);
-
-            state.isProgrammaticMove = true;
-            targetMap.stop();
-            targetMap.setView([lat, lng], effectiveTargetZoom, { animate: false });
-
-            if (mapNum === 1) {
-                if (searchMarker1) map1.removeLayer(searchMarker1);
-                searchMarker1 = L.marker([lat, lng], { icon: createSearchPinIcon(1) })
-                    .addTo(map1)
-                    .bindPopup(`<div class="text-slate-900 text-xs font-medium"><strong>Mapa 1:</strong> ${label}</div>`)
-                    .openPopup();
-            } else {
-                if (searchMarker2) map2.removeLayer(searchMarker2);
-                searchMarker2 = L.marker([lat, lng], { icon: createSearchPinIcon(2) })
-                    .addTo(map2)
-                    .bindPopup(`<div class="text-slate-900 text-xs font-medium"><strong>Mapa 2:</strong> ${label}</div>`)
-                    .openPopup();
-            }
-
-            otherMap.stop();
-            if (state.syncZoom) {
-                const otherLat = otherMap.getCenter().lat;
-                otherMap.setZoom(computeEffectiveMapZoom(state.baseZoom, otherProj, otherLat), { animate: false });
-            }
-
-            state.lastCenter1 = { lat: map1.getCenter().lat, lng: map1.getCenter().lng };
-            state.lastCenter2 = { lat: map2.getCenter().lat, lng: map2.getCenter().lng };
-
-            applyGallPetersAspectTransform(1);
-            applyGallPetersAspectTransform(2);
-            updateCoordsDisplay();
-            updateScaleBadges();
-            fetchCenterElevation(1, state.lastCenter1.lat, state.lastCenter1.lng);
-            fetchCenterElevation(2, state.lastCenter2.lat, state.lastCenter2.lng);
-
-            setTimeout(() => {
-                state.isProgrammaticMove = false;
-                syncOverlayMaps();
-            }, 250);
-        }
-
-        function clearSearchMap(mapNum) {
-            const inputEl = document.getElementById(`searchInput${mapNum}`);
-            const resultsBox = document.getElementById(`searchResults${mapNum}`);
-            const clearBtn = document.getElementById(`btnClearSearch${mapNum}`);
-
-            inputEl.value = '';
-            resultsBox.innerHTML = '';
-            resultsBox.classList.add('hidden');
-            clearBtn.classList.add('hidden');
-            state.lastSearchResults[mapNum] = [];
-
-            if (mapNum === 1 && searchMarker1) {
-                map1.removeLayer(searchMarker1);
-                searchMarker1 = null;
-            } else if (mapNum === 2 && searchMarker2) {
-                map2.removeLayer(searchMarker2);
-                searchMarker2 = null;
-            }
-        }
-
-        async function performMapSearch(mapNum, autoNavigateFirst = false) {
-            const inputEl = document.getElementById(`searchInput${mapNum}`);
-            const resultsBox = document.getElementById(`searchResults${mapNum}`);
-            const iconEl = document.getElementById(`searchIcon${mapNum}`);
-            const clearBtn = document.getElementById(`btnClearSearch${mapNum}`);
-            const query = inputEl.value.trim();
-
-            if (!query) return;
-            clearBtn.classList.remove('hidden');
-
-            const directCoords = parseCoordinatesQuery(query);
-            if (directCoords) {
-                selectSearchResult(mapNum, directCoords);
-                return;
-            }
-
-            iconEl.className = 'fa-solid fa-spinner fa-spin';
-            try {
-                const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=6&accept-language=es`;
-                const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
-                const results = await response.json();
-
-                resultsBox.innerHTML = '';
-                state.lastSearchResults[mapNum] = Array.isArray(results) ? results : [];
-
-                if (!Array.isArray(results) || results.length === 0) {
-                    resultsBox.innerHTML = `<div class="px-3 py-2.5 text-xs text-slate-400">Sin resultados para "${query}"</div>`;
-                    resultsBox.classList.remove('hidden');
-                    return;
-                }
-
-                if (autoNavigateFirst) {
-                    selectSearchResult(mapNum, results[0]);
-                    return;
-                }
-
-                results.forEach((item) => {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'w-full text-left px-3 py-2 hover:bg-slate-800/90 transition flex items-start gap-2.5 group';
-                    const parts = item.display_name.split(',');
-                    const title = parts[0];
-                    const subtitle = parts.slice(1, 4).join(',').trim();
-
-                    btn.innerHTML = `
-                        <i class="fa-solid fa-location-dot mt-1 text-xs ${mapNum === 1 ? 'text-blue-400' : 'text-emerald-400'}"></i>
-                        <div class="min-w-0 flex-1">
-                            <div class="text-xs font-semibold text-slate-100 truncate">${title}</div>
-                            <div class="text-[11px] text-slate-400 truncate">${subtitle || item.display_name}</div>
-                        </div>
-                    `;
-
-                    btn.addEventListener('mousedown', (e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        selectSearchResult(mapNum, item);
-                    });
-
-                    resultsBox.appendChild(btn);
-                });
-
-                resultsBox.classList.remove('hidden');
-            } catch (err) {
-                showToast('Error al buscar ubicación');
-            } finally {
-                iconEl.className = 'fa-solid fa-magnifying-glass';
-            }
-        }
-
-        [1, 2].forEach(mapNum => {
-            const form = document.getElementById(`searchForm${mapNum}`);
-            const input = document.getElementById(`searchInput${mapNum}`);
-            const clearBtn = document.getElementById(`btnClearSearch${mapNum}`);
-            const resultsBox = document.getElementById(`searchResults${mapNum}`);
-            let debounceTimer = null;
-
-            L.DomEvent.disableClickPropagation(form);
-            L.DomEvent.disableClickPropagation(resultsBox);
-            L.DomEvent.disableScrollPropagation(resultsBox);
-
-            form.addEventListener('submit', (e) => {
-                e.preventDefault();
-                clearTimeout(debounceTimer);
-                if (!resultsBox.classList.contains('hidden') && state.lastSearchResults[mapNum].length > 0) {
-                    selectSearchResult(mapNum, state.lastSearchResults[mapNum][0]);
-                } else {
-                    performMapSearch(mapNum, true);
-                }
-            });
-
-            input.addEventListener('input', () => {
-                clearTimeout(debounceTimer);
-                const val = input.value.trim();
-                if (val.length > 0) {
-                    clearBtn.classList.remove('hidden');
-                    if (val.length >= 3) debounceTimer = setTimeout(() => performMapSearch(mapNum, false), 350);
-                } else {
-                    clearBtn.classList.add('hidden');
-                    resultsBox.classList.add('hidden');
-                }
-            });
-
-            clearBtn.addEventListener('click', () => clearSearchMap(mapNum));
-        });
-
-        document.addEventListener('click', (e) => {
-            [1, 2].forEach(num => {
-                const form = document.getElementById(`searchForm${num}`);
-                const resultsBox = document.getElementById(`searchResults${num}`);
-                if (!form.contains(e.target) && !resultsBox.contains(e.target)) {
-                    resultsBox.classList.add('hidden');
-                }
-            });
-        });
-
-        /**************************************************************************
-         * GESTIÓN DE CAPAS DE GOOGLE MAPS
-         **************************************************************************/
-        function setMapLayer(mapNumber, layerType) {
-            if (mapNumber === 1) {
-                state.map1LayerType = layerType;
-                map1.removeLayer(activeTileLayer1);
-                activeTileLayer1 = createGoogleTileLayer(layerType).addTo(map1);
-                overlayMap1.removeLayer(overlayTileLayer1);
-                overlayTileLayer1 = createGoogleTileLayer(layerType).addTo(overlayMap1);
-                updateLayerButtonsUI(1, layerType);
-            } else {
-                state.map2LayerType = layerType;
-                map2.removeLayer(activeTileLayer2);
-                activeTileLayer2 = createGoogleTileLayer(layerType).addTo(map2);
-                overlayMap2.removeLayer(overlayTileLayer2);
-                overlayTileLayer2 = createGoogleTileLayer(layerType).addTo(overlayMap2);
-                updateLayerButtonsUI(2, layerType);
-            }
-            syncOverlayMaps();
-        }
-
-        function updateLayerButtonsUI(mapNumber, activeLayer) {
-            const buttons = document.querySelectorAll(`.layer-btn-${mapNumber}`);
-            const activeColorClass = mapNumber === 1 ? 'bg-blue-600' : 'bg-emerald-600';
-
-            buttons.forEach(btn => {
-                const isTarget = btn.getAttribute('data-layer') === activeLayer;
-                btn.classList.remove('bg-blue-600', 'bg-emerald-600', 'text-white', 'shadow', 'text-slate-400');
-                if (isTarget) btn.classList.add(activeColorClass, 'text-white', 'shadow');
-                else btn.classList.add('text-slate-400');
-            });
-        }
-
-        document.querySelectorAll('.layer-btn-1').forEach(btn => btn.addEventListener('click', () => setMapLayer(1, btn.dataset.layer)));
-        document.querySelectorAll('.layer-btn-2').forEach(btn => btn.addEventListener('click', () => setMapLayer(2, btn.dataset.layer)));
-
-        /**************************************************************************
-         * SINCRONIZACIÓN DE ZOOM, PAN RELATIVO Y ALTITUD CENTRAL
-         **************************************************************************/
-        function updateCoordsDisplay() {
-            const c1 = map1.getCenter();
-            const c2 = map2.getCenter();
-            document.getElementById('coordsMap1').textContent = `${c1.lat.toFixed(4)}, ${c1.lng.toFixed(4)}`;
-            document.getElementById('coordsMap2').textContent = `${c2.lat.toFixed(4)}, ${c2.lng.toFixed(4)}`;
-        }
-
-        function handleMapSync(sourceMap, targetMap, sourceId) {
-            updateCoordsDisplay();
-            updateScaleBadges();
-
-            const c1Now = map1.getCenter();
-            const c2Now = map2.getCenter();
-            scheduleElevationFetch(1, c1Now.lat, c1Now.lng);
-            scheduleElevationFetch(2, c2Now.lat, c2Now.lng);
-
-            if (!state.isProgrammaticMove) {
-                state.isProgrammaticMove = true;
-                const isSource1 = sourceId === 'map1';
-                const sourceNum = isSource1 ? 1 : 2;
-                const targetNum = isSource1 ? 2 : 1;
-                const sourceProj = isSource1 ? state.map1Proj : state.map2Proj;
-                const targetProj = isSource1 ? state.map2Proj : state.map1Proj;
-
-                const sCenter = sourceMap.getCenter();
-                const sZoom = sourceMap.getZoom();
-                const prevCenter = isSource1 ? state.lastCenter1 : state.lastCenter2;
-
-                const dLat = sCenter.lat - prevCenter.lat;
-                const dLng = sCenter.lng - prevCenter.lng;
-
-                state.baseZoom = computeBaseZoomFromEffective(sZoom, sourceProj, sCenter.lat);
-                applyGallPetersAspectTransform(sourceNum);
-
-                if (isSource1) state.lastCenter1 = { lat: sCenter.lat, lng: sCenter.lng };
-                else state.lastCenter2 = { lat: sCenter.lat, lng: sCenter.lng };
-
-                const tCenter = targetMap.getCenter();
-                const hasDelta = Math.abs(dLat) > 1e-9 || Math.abs(dLng) > 1e-9;
-                const nextLat = (state.syncPan && hasDelta) ? Math.max(-84, Math.min(84, tCenter.lat + dLat)) : tCenter.lat;
-                const nextLng = (state.syncPan && hasDelta) ? tCenter.lng + dLng : tCenter.lng;
-
-                const nextTargetZoom = state.syncZoom
-                    ? computeEffectiveMapZoom(state.baseZoom, targetProj, nextLat)
-                    : targetMap.getZoom();
-
-                if (state.syncZoom || (state.syncPan && hasDelta)) {
-                    targetMap.setView([nextLat, nextLng], nextTargetZoom, { animate: false });
-                } else if (sourceProj === 'true_size' || sourceProj === 'gall_peters') {
-                    const adjustedSourceZoom = computeEffectiveMapZoom(state.baseZoom, sourceProj, sCenter.lat);
-                    if (Math.abs(adjustedSourceZoom - sZoom) > 0.002) {
-                        sourceMap.setZoom(adjustedSourceZoom, { animate: false });
-                    }
-                }
-
-                applyGallPetersAspectTransform(targetNum);
-
-                const updatedTargetCenter = targetMap.getCenter();
-                if (targetNum === 1) state.lastCenter1 = { lat: updatedTargetCenter.lat, lng: updatedTargetCenter.lng };
-                else state.lastCenter2 = { lat: updatedTargetCenter.lat, lng: updatedTargetCenter.lng };
-            }
-
-            syncOverlayMaps();
-
-            requestAnimationFrame(() => {
-                state.isProgrammaticMove = false;
-            });
-        }
-
-        map1.on('zoom move', () => handleMapSync(map1, map2, 'map1'));
-        map2.on('zoom move', () => handleMapSync(map2, map1, 'map2'));
-
-        /**************************************************************************
-         * MEDIDOR DE DISTANCIA ULTRA-COMPACTO E INDEPENDIENTE POR MAPA
-         **************************************************************************/
-        function formatDistanceCompact(meters) {
-            if (meters >= 1000) {
-                return `${(meters / 1000).toFixed(2)} km`;
-            }
-            return `${meters.toFixed(1)} m`;
-        }
-
-        function createMarkerIcon(index, isLast, mapNum) {
-            const accent = mapNum === 1 ? 'bg-blue-500' : 'bg-emerald-500';
-            const bgColor = index === 0 ? accent : (isLast ? 'bg-rose-500 measure-dot-pulse' : 'bg-rose-500');
-            return L.divIcon({
-                className: 'custom-measure-point',
-                html: `<div class="relative w-5 h-5 -ml-1 -mt-1 rounded-full ${bgColor} border-2 border-white shadow-lg flex items-center justify-center text-[9px] font-mono font-bold text-white">${index + 1}</div>`,
-                iconSize: [10, 10]
-            });
-        }
-
-        function renderMeasurementsForMap(mapNum) {
-            const targetLayerGroup = mapNum === 1 ? measureLayerGroup1 : measureLayerGroup2;
-            const referenceMap = mapNum === 1 ? map1 : map2;
-            const pts = mapNum === 1 ? state.measurePoints1 : state.measurePoints2;
-            const lineColor = mapNum === 1 ? '#38bdf8' : '#34d399';
-
-            targetLayerGroup.clearLayers();
-            if (pts.length === 0) return;
-
-            const latLngs = pts.map(p => [p.lat, p.lng]);
-
-            if (pts.length > 1) {
-                L.polyline(latLngs, { color: '#0f172a', weight: 5, opacity: 0.75 }).addTo(targetLayerGroup);
-                L.polyline(latLngs, { color: lineColor, weight: 3, dashArray: '7, 5', opacity: 1 }).addTo(targetLayerGroup);
-
-                for (let i = 1; i < pts.length; i++) {
-                    const p1 = L.latLng(pts[i - 1].lat, pts[i - 1].lng);
-                    const p2 = L.latLng(pts[i].lat, pts[i].lng);
-                    const segDist = referenceMap.distance(p1, p2);
-                    const midLat = (p1.lat + p2.lat) / 2;
-                    const midLng = (p1.lng + p2.lng) / 2;
-
-                    const labelText = segDist >= 1000 ? `${(segDist / 1000).toFixed(2)} km` : `${Math.round(segDist)} m`;
-
-                    L.tooltip({ permanent: true, direction: 'center', className: 'segment-tooltip' })
-                        .setLatLng([midLat, midLng])
-                        .setContent(labelText)
-                        .addTo(targetLayerGroup);
-                }
-            }
-
-            pts.forEach((pt, idx) => {
-                L.marker([pt.lat, pt.lng], { icon: createMarkerIcon(idx, idx === pts.length - 1, mapNum), interactive: false }).addTo(targetLayerGroup);
-            });
-        }
-
-        function updateMeasurementUI() {
-            [1, 2].forEach(mapNum => {
-                renderMeasurementsForMap(mapNum);
-                const pts = mapNum === 1 ? state.measurePoints1 : state.measurePoints2;
-                const refMap = mapNum === 1 ? map1 : map2;
-
-                let totalMeters = 0;
-                for (let i = 1; i < pts.length; i++) {
-                    totalMeters += refMap.distance([pts[i - 1].lat, pts[i - 1].lng], [pts[i].lat, pts[i].lng]);
-                }
-
-                const compactDist = formatDistanceCompact(totalMeters);
-                document.getElementById(`distPrimary${mapNum}`).textContent = compactDist;
-                document.getElementById(`measureCount${mapNum}`).textContent = `(${pts.length})`;
-                document.getElementById(`btnUndoMeasure${mapNum}`).disabled = pts.length === 0;
-
-                const card = document.getElementById(`measureCard${mapNum}`);
-                const localBadge = document.getElementById(`localMeasureBadge${mapNum}`);
-                if (state.isMeasuring || pts.length > 0) card.classList.remove('hidden');
-                else card.classList.add('hidden');
-
-                localBadge.textContent = pts.length > 0 ? compactDist : 'Medir';
-            });
-        }
-
-        function addMeasurementPoint(mapNum, latlng) {
-            if (mapNum === 1) state.measurePoints1.push({ lat: latlng.lat, lng: latlng.lng });
-            else state.measurePoints2.push({ lat: latlng.lat, lng: latlng.lng });
-            updateMeasurementUI();
-        }
-
-        function clearMapMeasurement(mapNum) {
-            if (mapNum === 1) state.measurePoints1 = [];
-            else state.measurePoints2 = [];
-            if (state.measurePoints1.length === 0 && state.measurePoints2.length === 0) {
-                toggleMeasureMode(false);
-            } else {
-                updateMeasurementUI();
-            }
-        }
-
-        function toggleMeasureMode(forceState) {
-            state.isMeasuring = typeof forceState === 'boolean' ? forceState : !state.isMeasuring;
-            const container = document.getElementById('mapsGridContainer');
-
-            if (state.isMeasuring) {
-                container.classList.add('measuring-cursor');
-            } else {
-                container.classList.remove('measuring-cursor');
-            }
-            updateMeasurementUI();
-        }
-
-        map1.on('click', (e) => { if (state.isMeasuring) addMeasurementPoint(1, e.latlng); });
-        map2.on('click', (e) => { if (state.isMeasuring) addMeasurementPoint(2, e.latlng); });
-
-        [1, 2].forEach(num => {
-            const card = document.getElementById(`measureCard${num}`);
-            L.DomEvent.disableClickPropagation(card);
-
-            document.getElementById(`btnLocalMeasure${num}`).addEventListener('click', (e) => {
-                e.stopPropagation();
-                toggleMeasureMode(!state.isMeasuring);
-            });
-
-            document.getElementById(`btnUndoMeasure${num}`).addEventListener('click', () => {
-                if (num === 1) state.measurePoints1.pop();
-                else state.measurePoints2.pop();
-                updateMeasurementUI();
-            });
-
-            document.getElementById(`btnClearMeasure${num}`).addEventListener('click', () => clearMapMeasurement(num));
-        });
-
-        /**************************************************************************
-         * CONTROLES DE BARRA SUPERIOR Y MODO LIMPIO
-         **************************************************************************/
-        function showToast(message) {
-            const toast = document.getElementById('toastNotification');
-            document.getElementById('toastMessage').textContent = message;
-            toast.classList.remove('opacity-0', 'translate-y-2');
-            toast.classList.add('opacity-100', 'translate-y-0');
-
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => {
-                toast.classList.remove('opacity-100', 'translate-y-0');
-                toast.classList.add('opacity-0', 'translate-y-2');
-            }, 2600);
-        }
-
-        function updateSyncButtonsUI() {
-            const btnZoom = document.getElementById('btnSyncZoom');
-            const dotZoom = document.getElementById('dotSyncZoom');
-            const btnPan = document.getElementById('btnSyncPan');
-            const dotPan = document.getElementById('dotSyncPan');
-            const btnBearing = document.getElementById('btnSyncBearing');
-            const dotBearing = document.getElementById('dotSyncBearing');
-
-            if (state.syncZoom) {
-                btnZoom.className = 'has-tooltip relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all border bg-blue-600/20 border-blue-500/50 text-blue-300 shadow-sm';
-                dotZoom.className = 'absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]';
-            } else {
-                btnZoom.className = 'has-tooltip relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all border bg-slate-800/90 border-slate-700 text-slate-400';
-                dotZoom.className = 'absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-slate-600';
-            }
-
-            if (state.syncPan) {
-                btnPan.className = 'has-tooltip relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all border bg-indigo-600/20 border-indigo-500/50 text-indigo-300 shadow-sm';
-                dotPan.className = 'absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]';
-            } else {
-                btnPan.className = 'has-tooltip relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all border bg-slate-800/90 border-slate-700 text-slate-300 hover:bg-slate-750';
-                dotPan.className = 'absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-slate-600';
-            }
-
-            if (state.syncBearing) {
-                btnBearing.className = 'has-tooltip relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all border bg-amber-500/20 border-amber-500/50 text-amber-300 shadow-sm';
-                dotBearing.className = 'absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]';
-            } else {
-                btnBearing.className = 'has-tooltip relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all border bg-slate-800/90 border-slate-700 text-slate-300 hover:bg-slate-750';
-                dotBearing.className = 'absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-slate-600';
-            }
-        }
-
-        document.getElementById('btnSyncZoom').addEventListener('click', () => {
-            state.syncZoom = !state.syncZoom;
-            updateSyncButtonsUI();
-            if (state.syncZoom) {
-                state.isProgrammaticMove = true;
-                map2.setZoom(computeEffectiveMapZoom(state.baseZoom, state.map2Proj, map2.getCenter().lat), { animate: true });
-                setTimeout(() => { state.isProgrammaticMove = false; }, 200);
-                showToast('Zoom sincronizado activado');
-            } else {
-                showToast('Zoom sincronizado desactivado');
-            }
-        });
-
-        document.getElementById('btnSyncPan').addEventListener('click', () => {
-            state.syncPan = !state.syncPan;
-            state.lastCenter1 = { lat: map1.getCenter().lat, lng: map1.getCenter().lng };
-            state.lastCenter2 = { lat: map2.getCenter().lat, lng: map2.getCenter().lng };
-            updateSyncButtonsUI();
-            showToast(state.syncPan ? 'Posición sincronizada activa' : 'Posición independiente');
-        });
-
-        document.getElementById('btnSyncBearing').addEventListener('click', () => {
-            state.syncBearing = !state.syncBearing;
-            updateSyncButtonsUI();
-            if (state.syncBearing) applyMapBearing(2, state.map1Bearing, false);
-            showToast(state.syncBearing ? 'Giro sincronizado' : 'Giro independiente');
-        });
-
-        document.getElementById('btnAlignNow').addEventListener('click', () => {
-            state.isProgrammaticMove = true;
-            const c1 = map1.getCenter();
-            map2.setView(c1, computeEffectiveMapZoom(state.baseZoom, state.map2Proj, c1.lat), { animate: true });
-            applyMapBearing(2, state.map1Bearing, false);
-            applyGallPetersAspectTransform(2);
-            state.lastCenter1 = { lat: c1.lat, lng: c1.lng };
-            state.lastCenter2 = { lat: c1.lat, lng: c1.lng };
-            updateCoordsDisplay();
-            updateScaleBadges();
-            fetchCenterElevation(2, c1.lat, c1.lng);
-            setTimeout(() => { state.isProgrammaticMove = false; syncOverlayMaps(); }, 250);
-            showToast('Vistas igualadas');
-        });
-
-        function setMapCleanMode(mapNum, isClean) {
-            state.cleanMode[mapNum] = isClean;
-            const panel = document.getElementById(`panelMap${mapNum}`);
-            const topOverlay = document.getElementById(`uiTopOverlay${mapNum}`);
-            const compassOverlay = document.getElementById(`uiCompassOverlay${mapNum}`);
-            const iconBtn = document.getElementById(`iconCleanMap${mapNum}`);
-            const btnClean = document.getElementById(`btnCleanMap${mapNum}`);
-
-            if (isClean) {
-                panel.classList.add('map-ui-hidden');
-                topOverlay.classList.add('hidden');
-                compassOverlay.classList.add('hidden');
-                iconBtn.className = 'fa-solid fa-eye text-xs text-amber-400';
-                btnClean.classList.add('opacity-75', 'hover:opacity-100');
-            } else {
-                panel.classList.remove('map-ui-hidden');
-                topOverlay.classList.remove('hidden');
-                compassOverlay.classList.remove('hidden');
-                iconBtn.className = `fa-solid fa-eye-slash text-xs ${mapNum === 1 ? 'text-blue-400' : 'text-emerald-400'}`;
-                btnClean.classList.remove('opacity-75', 'hover:opacity-100');
-            }
-        }
-
-        document.getElementById('btnCleanMap1').addEventListener('click', () => setMapCleanMode(1, !state.cleanMode[1]));
-        document.getElementById('btnCleanMap2').addEventListener('click', () => setMapCleanMode(2, !state.cleanMode[2]));
-
-        function refreshAllMapSizes() {
-            requestAnimationFrame(() => {
-                map1.invalidateSize({ animate: false });
-                map2.invalidateSize({ animate: false });
-                if (state.overlayActive) {
-                    overlayMap1.invalidateSize({ animate: false });
-                    overlayMap2.invalidateSize({ animate: false });
-                    syncOverlayMaps();
-                }
-            });
-        }
-
-        function applySplitDirection(direction) {
-            state.splitDirection = direction;
-            const container = document.getElementById('mapsGridContainer');
-            const panel1 = document.getElementById('panelMap1');
-            const icon = document.getElementById('iconSplitLayout');
-
-            if (direction === 'horizontal') {
-                container.classList.remove('flex-row');
-                container.classList.add('flex-col');
-                panel1.classList.remove('border-r');
-                panel1.classList.add('border-b');
-                icon.className = 'fa-solid fa-bars text-xs sm:text-sm text-cyan-400';
-            } else {
-                container.classList.remove('flex-col');
-                container.classList.add('flex-row');
-                panel1.classList.remove('border-b');
-                panel1.classList.add('border-r');
-                icon.className = 'fa-solid fa-table-columns text-xs sm:text-sm text-cyan-400';
-            }
-
-            refreshAllMapSizes();
-            setTimeout(refreshAllMapSizes, 180);
-        }
-
-        applySplitDirection(state.splitDirection);
-        setMapCleanMode(1, true);
-        setMapCleanMode(2, true);
-
-        document.getElementById('btnToggleSplitLayout').addEventListener('click', () => {
-            applySplitDirection(state.splitDirection === 'vertical' ? 'horizontal' : 'vertical');
-        });
-
-        window.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && state.isMeasuring) toggleMeasureMode(false);
-        });
-
-        if (typeof ResizeObserver !== 'undefined') {
-            const gridObserver = new ResizeObserver(() => {
-                refreshAllMapSizes();
-            });
-            gridObserver.observe(document.getElementById('mapsGridContainer'));
-        }
-
-        let lastOrientationPortrait = isMobileOrPortrait();
-        window.addEventListener('resize', () => {
-            const currentPortrait = isMobileOrPortrait();
-            if (currentPortrait !== lastOrientationPortrait) {
-                lastOrientationPortrait = currentPortrait;
-                applySplitDirection(currentPortrait ? 'horizontal' : 'vertical');
-            } else {
-                refreshAllMapSizes();
-            }
-        });
-    </script>
+      }
+
+      setActiveTracks(tracks);
+      closeEditModal();
+      renderTrackList();
+      updateMetrics();
+    }
+
+    function deleteTrack(id) {
+      pushUndoState();
+      const tracks = getActiveTracks().filter(t => t.id !== id);
+      setActiveTracks(tracks);
+      renderTrackList();
+      updateMetrics();
+    }
+
+    function escapeHtml(text) {
+      if (!text) return "";
+      return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+  </script>
 </body>
 </html>
